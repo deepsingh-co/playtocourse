@@ -1,4 +1,5 @@
 # Local-only files — never upload to Vercel deployments
-data/
-tests/
+# Leading slash keeps these anchored to the project root so src/data/ stays included.
+/data/
+/tests/
 *.tsbuildinfo
