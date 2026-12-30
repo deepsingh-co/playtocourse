@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1.25" cy="1.25" r="1.25" fill="#D1D1C7"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#FBFBF5"/>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+
+  <g transform="translate(70 64)">
+    <rect x="0" y="0" width="84" height="76" rx="20" fill="#B8F836" stroke="#111111" stroke-width="6"/>
+    <path d="M30 32v18M21 41h18" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="54" cy="34" r="4.5" fill="#111111"/>
+    <circle cx="64" cy="44" r="4.5" fill="#111111"/>
+    <path d="M32 58c6-4 14-4 20 0" fill="none" stroke="#111111" stroke-width="6" stroke-linecap="round"/>
+    <text x="104" y="56" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="46" fill="#111111" letter-spacing="-2">Play To Code</text>
+  </g>
+
+  <rect x="70" y="182" width="575" height="56" rx="28" fill="#FFE14D" stroke="#111111" stroke-width="5"/>
+  <text x="96" y="217" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="18" fill="#111111" letter-spacing="0.9">CREATOR SCRIPTS &amp; DYNAMIC SKILLS HUB</text>
+
+  <text x="70" y="330" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="84" fill="#111111" letter-spacing="-4">WATCH. COPY.</text>
+  <text x="70" y="420" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="84" fill="#111111" letter-spacing="-4">BUILD. SHIP.</text>
+
+  <text x="72" y="486" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="24" fill="#111111" opacity="0.72">Scripts, prompts, PDFs, links &amp; .md skills</text>
+  <text x="72" y="520" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="24" fill="#111111" opacity="0.72">from the Instagram + YouTube creators you follow.</text>
+
+  <g transform="translate(760 110) rotate(3 200 200)">
+    <rect x="0" y="0" width="400" height="410" rx="28" fill="#FBFBF5" stroke="#111111" stroke-width="6"/>
+    <rect x="0" y="0" width="400" height="52" rx="26" fill="#4BE3FF" stroke="#111111" stroke-width="6"/>
+    <rect x="-20" y="52" width="440" height="6" fill="#111111"/>
+    <text x="26" y="34" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="18" fill="#111111">/video/ai-coding-tools</text>
+    <rect x="28" y="84" width="160" height="92" rx="16" fill="#FFE14D" stroke="#111111" stroke-width="5"/>
+    <text x="46" y="122" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="15" fill="#111111">SCRIPT</text>
+    <path d="M48 140h116M48 156h86" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+    <rect x="204" y="84" width="168" height="92" rx="16" fill="#111111"/>
+    <text x="224" y="122" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="15" fill="#FBFBF5">SKILL .MD</text>
+    <path d="M224 140h120M224 156h76" stroke="#B8F836" stroke-width="7" stroke-linecap="round"/>
+    <rect x="28" y="196" width="344" height="58" rx="14" fill="#4BE3FF" stroke="#111111" stroke-width="5"/>
+    <text x="48" y="232" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="22" fill="#111111">GET LINK  →</text>
+    <rect x="28" y="268" width="344" height="58" rx="14" fill="#FF5C77" stroke="#111111" stroke-width="5"/>
+    <text x="48" y="304" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="22" fill="#111111">GET PDF  →</text>
+    <rect x="28" y="340" width="344" height="48" rx="14" fill="#C8A8FF" stroke="#111111" stroke-width="5"/>
+    <text x="48" y="371" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="20" fill="#111111">COPY PROMPT  →</text>
+  </g>
+
+  <g transform="translate(936 44) rotate(9)">
+    <polygon points="0,-46 12,-14 46,-12 20,10 28,44 0,26 -28,44 -20,10 -46,-12 -12,-14" fill="#FF5C77" stroke="#111111" stroke-width="6" stroke-linejoin="round"/>
+    <text x="0" y="8" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="22" fill="#111111">NEW!</text>
+  </g>
+</svg>

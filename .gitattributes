@@ -1,0 +1,13 @@
+# Normalise text files to LF in the repository (works on Windows and Vercel alike)
+* text=auto eol=lf
+
+# Never touch binary assets — keeps PDF xref offsets and images byte-exact
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

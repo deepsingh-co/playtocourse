@@ -8,24 +8,20 @@ node_modules/
 out/
 next-env.d.ts
 
-# local database & secrets
-/data/
-*.db
-*.db-shm
-*.db-wal
+# local env & secrets
 .env
 .env.*
 !.env.example
+*.tsbuildinfo
 
-# testing
-coverage/
-test-results/
-playwright-report/
-blob-report/
-.playwright/
+# local preview data (mock DB + uploaded files)
+.data/
 
 # misc
 .DS_Store
 Thumbs.db
-*.tsbuildinfo
 .vercel
+coverage/
+test-results/
+playwright-report/
+.playwright/

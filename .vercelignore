@@ -1,5 +1,10 @@
 # Local-only files — never upload to Vercel deployments
-# Leading slash keeps these anchored to the project root so src/data/ stays included.
-/data/
-/tests/
+.env.local
+.env.*.local
+/.next/
+/node_modules/
+/.data/
+/supabase/.temp/
 *.tsbuildinfo
+/playwright-report/
+/test-results/
