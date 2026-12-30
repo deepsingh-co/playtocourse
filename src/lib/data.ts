@@ -1,44 +1,15 @@
-import { contentStats, excerptFromText } from "@/lib/blog";
 import { isSupabaseConfigured } from "@/lib/config";
 import { readMockDb } from "@/lib/mock-store";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
-  BlogCardData,
   Channel,
   ChannelWithVideos,
-  ContactMessage,
   Platform,
   Resource,
   Video,
   VideoDetail,
   VideoWithResources,
 } from "@/lib/types";
-
-export type PostWithChannel = VideoWithResources & { channel: Channel };
-
-/** Reduce a full post to the plain, serialisable shape used by cards and listings. */
-export function toBlogCardData(post: PostWithChannel): BlogCardData {
-  return {
-    id: post.id,
-    slug: post.slug,
-    title: post.title,
-    excerpt: post.excerpt?.trim() || excerptFromText(post.blog_content, 140),
-    thumbnail_url: post.thumbnail_url,
-    video_url: post.video_url,
-    embed_type: post.embed_type,
-    created_at: post.created_at,
-    readMinutes: contentStats(post.blog_content).minutes,
-    channel: {
-      name: post.channel.name,
-      handle: post.channel.handle,
-      platform: post.channel.platform,
-      accent_color: post.channel.accent_color,
-      avatar_url: post.channel.avatar_url,
-      slug: post.channel.slug,
-    },
-    resources: post.resources.map((resource) => ({ type: resource.type })),
-  };
-}
 
 function assemble(channels: Channel[], videos: Video[], resources: Resource[]): ChannelWithVideos[] {
   const resourcesByVideo = new Map<string, Resource[]>();
@@ -121,20 +92,16 @@ export async function getVideoBySlug(slug: string): Promise<VideoDetail | null> 
   return null;
 }
 
-/** Every published blog post across all channels, newest first. */
-export async function getAllPublishedPosts(): Promise<PostWithChannel[]> {
-  const all = await getAllChannelsWithVideos();
-  return all
-    .flatMap((channel) => channel.videos.map((video) => ({ ...video, channel })))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
-}
-
-export async function getAllVideosForAdmin(): Promise<PostWithChannel[]> {
+export async function getAllVideosForAdmin(): Promise<
+  (VideoWithResources & { channel: Channel })[]
+> {
   const all = await getAllChannelsWithVideos({ includeUnpublished: true });
-  return all.flatMap((channel) => channel.videos.map((video) => ({ ...video, channel })));
+  return all.flatMap((channel) =>
+    channel.videos.map((video) => ({ ...video, channel })),
+  );
 }
 
-export async function getVideoByIdForAdmin(id: string): Promise<PostWithChannel | null> {
+export async function getVideoByIdForAdmin(id: string): Promise<(VideoWithResources & { channel: Channel }) | null> {
   const all = await getAllVideosForAdmin();
   return all.find((v) => v.id === id) ?? null;
 }
@@ -144,27 +111,20 @@ export interface DashboardStats {
   posts: number;
   clicks: number;
   activeSkills: number;
-  unreadMessages: number;
-  videos: PostWithChannel[];
+  videos: (VideoWithResources & { channel: Channel })[];
 }
 
 export async function getDashboardData(): Promise<DashboardStats> {
-  const allChannels = await getAllChannelsWithVideos({ includeUnpublished: true });
   const videos = await getAllVideosForAdmin();
+  const channels = new Set(videos.map((v) => v.channel.id));
+  const allChannels = await getAllChannelsWithVideos({ includeUnpublished: true });
   const clicks = videos.reduce((sum, v) => sum + v.resources.reduce((s, r) => s + (r.click_count || 0), 0), 0);
   const activeSkills = videos.reduce((sum, v) => sum + v.resources.filter((r) => r.type === "skill").length, 0);
-  let unreadMessages = 0;
-  try {
-    unreadMessages = await getUnreadMessageCount();
-  } catch {
-    unreadMessages = 0;
-  }
   return {
-    channels: allChannels.length,
+    channels: Math.max(allChannels.length, channels.size),
     posts: videos.length,
     clicks,
     activeSkills,
-    unreadMessages,
     videos: [...videos].sort((a, b) => b.created_at.localeCompare(a.created_at)),
   };
 }
@@ -175,34 +135,4 @@ export async function getAllSlugs(): Promise<{ channels: string[]; videos: strin
     channels: all.map((c) => c.slug),
     videos: all.flatMap((c) => c.videos.map((v) => v.slug)),
   };
-}
-
-/* ------------------------------ CONTACT INBOX ------------------------------ */
-
-export async function getMessagesForAdmin(): Promise<ContactMessage[]> {
-  if (!isSupabaseConfigured()) {
-    const db = readMockDb();
-    return [...db.messages].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  }
-  const supabase = await createSupabaseServerClient();
-  const res = await supabase
-    .from("contact_messages")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (res.error) throw new Error(`Messages query failed: ${res.error.message}`);
-  return (res.data ?? []) as unknown as ContactMessage[];
-}
-
-export async function getUnreadMessageCount(): Promise<number> {
-  if (!isSupabaseConfigured()) {
-    const db = readMockDb();
-    return db.messages.filter((m) => !m.is_read).length;
-  }
-  const supabase = await createSupabaseServerClient();
-  const res = await supabase
-    .from("contact_messages")
-    .select("id", { count: "exact", head: true })
-    .eq("is_read", false);
-  if (res.error) return 0;
-  return res.count ?? 0;
 }

@@ -35,9 +35,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     title: video.title,
     video_url: video.video_url,
     embed_type: video.embed_type,
-    thumbnail_url: video.thumbnail_url,
-    excerpt: video.excerpt ?? "",
-    blog_content: video.blog_content,
+    blog_script: video.blog_script,
     platform: video.channel.platform,
     resources: video.resources.map((resource) => ({
       id: resource.id,

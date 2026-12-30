@@ -1,0 +1,56 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 1629 >>
+stream
+q 0.72 0.973 0.212 rg 0 742 595 100 re f Q
+0 0 0 rg BT /F2 26 Tf 40 790 Td (AI Coding Tools Cheat Sheet) Tj ET
+BT /F1 11 Tf 40 770 Td (Play To Code  |  Creator Scripts & Dynamic Skills Hub) Tj ET
+BT /F2 14 Tf 40 692 Td (1. Cursor AI) Tj ET
+BT /F1 11 Tf 40 668 Td (- Press Cmd/Ctrl + K and describe the feature you want in one sentence.) Tj ET
+BT /F1 11 Tf 40 649 Td (- Always ask for a plan first, then approve changes file by file.) Tj ET
+BT /F1 11 Tf 40 630 Td (- Use @file mentions so the model sees the real code, not guesses.) Tj ET
+BT /F2 14 Tf 40 599 Td (2. v0.dev) Tj ET
+BT /F1 11 Tf 40 575 Td (- Describe a UI section with your exact tokens: border, shadow, colors, radius.) Tj ET
+BT /F1 11 Tf 40 556 Td (- Ask for mobile-first markup with real copy, never lorem ipsum.) Tj ET
+BT /F1 11 Tf 40 537 Td (- Specify all states: empty, loading, error, success.) Tj ET
+BT /F2 14 Tf 40 506 Td (3. Bolt.new) Tj ET
+BT /F1 11 Tf 40 482 Td (- Great for a full-stack prototype in the browser.) Tj ET
+BT /F1 11 Tf 40 463 Td (- Export the pieces you need instead of copying the whole project.) Tj ET
+BT /F2 14 Tf 40 432 Td (Workflow) Tj ET
+BT /F1 11 Tf 40 408 Td (Idea -> Cursor plan -> v0 UI -> Bolt prototype -> review -> ship) Tj ET
+BT /F2 14 Tf 40 377 Td (Rules that keep quality high) Tj ET
+BT /F1 11 Tf 40 353 Td (- Never accept a giant diff blindly.) Tj ET
+BT /F1 11 Tf 40 334 Td (- Never paste secrets or API keys into any AI tool.) Tj ET
+BT /F1 11 Tf 40 315 Td (- If the AI loops twice on the same bug, debug it yourself.) Tj ET
+0.45 0.45 0.45 rg BT /F1 9 Tf 40 36 Td (playtocourse.app  -  keep building, keep shipping.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2077
+%%EOF

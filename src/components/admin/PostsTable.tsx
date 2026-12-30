@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -62,7 +62,7 @@ function RowActions({
         Edit
       </Link>
       <a
-        href={`/blog/${row.slug}`}
+        href={`/video/${row.slug}`}
         target="_blank"
         rel="noopener noreferrer"
         className="brut-btn brut-btn-sm bg-sky px-2.5 py-1.5 text-[10px]"
@@ -111,13 +111,13 @@ export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: st
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-brut border-ink bg-sun shadow-brut">
           <FileText className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
         </span>
-        <h3 className="mt-4 text-xl font-black uppercase tracking-tight">No blog posts yet</h3>
+        <h3 className="mt-4 text-xl font-black uppercase tracking-tight">No video posts yet</h3>
         <p className="mt-1.5 max-w-sm text-sm font-medium text-ink/65">
-          Publish your first blog guide with attached prompts, PDFs, links, images or skills.
+          Publish your first script with attached prompts, PDFs, links, images or skills.
         </p>
         <Link href={`${adminPath}/new-post`} className="brut-btn mt-5 bg-lime px-5 py-2.5">
           <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-          New Blog Post
+          New Video Post
         </Link>
       </div>
     );
@@ -151,7 +151,7 @@ export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: st
                     >
                       {row.title}
                     </Link>
-                    <p className="mt-1 font-mono-code text-[11px] font-semibold text-ink/50">/blog/{row.slug}</p>
+                    <p className="mt-1 font-mono-code text-[11px] font-semibold text-ink/50">/video/{row.slug}</p>
                     {!row.is_published ? (
                       <span className="brut-pill mt-1.5 bg-coral">Draft</span>
                     ) : null}
@@ -187,7 +187,7 @@ export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: st
             >
               {row.title}
             </Link>
-            <p className="mt-0.5 break-all font-mono-code text-[10px] font-semibold text-ink/50">/blog/{row.slug}</p>
+            <p className="mt-0.5 break-all font-mono-code text-[10px] font-semibold text-ink/50">/video/{row.slug}</p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <ResourceBadges resources={row.resources} />
               <span className="text-[11px] font-bold text-ink/50">{row.clicks} clicks</span>

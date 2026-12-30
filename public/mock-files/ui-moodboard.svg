@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <defs><pattern id="d" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1.25" cy="1.25" r="1.25" fill="#D1D1C7"/></pattern></defs>
+  <rect width="1200" height="800" fill="#FBFBF5"/><rect width="1200" height="800" fill="url(#d)"/>
+  <text x="60" y="84" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="44" fill="#111111" letter-spacing="-1.5">UI Moodboard · Neo-Brutalist Pop</text>
+  <g stroke="#111111" stroke-width="6">
+    <rect x="60" y="130" width="250" height="150" rx="20" fill="#B8F836"/>
+    <rect x="336" y="130" width="250" height="150" rx="20" fill="#FFE14D"/>
+    <rect x="612" y="130" width="250" height="150" rx="20" fill="#4BE3FF"/>
+    <rect x="888" y="130" width="252" height="150" rx="20" fill="#FF5C77"/>
+  </g>
+  <rect x="60" y="310" width="530" height="230" rx="24" fill="#C8A8FF" stroke="#111111" stroke-width="6"/>
+  <rect x="84" y="334" width="482" height="182" rx="16" fill="#FBFBF5" stroke="#111111" stroke-width="6"/>
+  <rect x="84" y="334" width="482" height="42" rx="16" fill="#111111"/>
+  <text x="106" y="362" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="16" fill="#FBFBF5">border: 2.5px solid #111111</text>
+  <text x="106" y="418" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="19" fill="#111111">box-shadow: 4px 4px 0 #111111;</text>
+  <text x="106" y="456" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="19" fill="#111111">border-radius: 16px;</text>
+  <text x="106" y="494" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="19" fill="#111111">background: #FBFBF5;</text>
+  <g font-family="Inter, Arial, sans-serif" font-weight="900" fill="#111111">
+    <rect x="630" y="310" width="510" height="66" rx="16" fill="#FFE14D" stroke="#111111" stroke-width="6"/>
+    <text x="656" y="352" font-size="24">OPEN VIDEO &amp; RESOURCES →</text>
+    <rect x="630" y="396" width="240" height="66" rx="16" fill="#4BE3FF" stroke="#111111" stroke-width="6"/>
+    <text x="652" y="438" font-size="22">GET LINK →</text>
+    <rect x="900" y="396" width="240" height="66" rx="16" fill="#FF5C77" stroke="#111111" stroke-width="6"/>
+    <text x="924" y="438" font-size="22">GET PDF →</text>
+    <rect x="630" y="482" width="510" height="58" rx="16" fill="#B8F836" stroke="#111111" stroke-width="6"/>
+    <text x="656" y="519" font-size="22">GET SKILL (.MD) →</text>
+  </g>
+  <text x="62" y="620" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="24" fill="#111111">Tokens: Inter Black headings · JetBrains Mono scripts · hard offset shadows · zero blur</text>
+  <rect x="60" y="650" width="1080" height="90" rx="20" fill="#111111"/>
+  <text x="88" y="706" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="22" fill="#B8F836">hover: translate(-1.5px,-1.5px) + shadow 5px 5px  #  active: translate(2px,2px) + shadow 1px 1px</text>
+</svg>

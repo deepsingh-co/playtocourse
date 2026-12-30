@@ -13,15 +13,12 @@ import {
   ExternalLink,
   Eye,
   Heading2,
-  Heading3,
-  Image as ImageIcon,
   Link2,
   List,
   Loader2,
   Pencil,
   Quote,
   Rocket,
-  Search,
   Send,
   Type,
 } from "lucide-react";
@@ -30,9 +27,8 @@ import { MarkdownLite } from "@/components/MarkdownLite";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { useToast } from "@/components/Toast";
 import { ResourceUploader, type EditorResource } from "@/components/admin/ResourceUploader";
-import { contentStats } from "@/lib/blog";
 import { parseVideoUrl } from "@/lib/embedParser";
-import { RESOURCE_META, cn, isSafeHttpUrl } from "@/lib/format";
+import { RESOURCE_META, cn, isSafeHttpUrl, scriptStats } from "@/lib/format";
 import type { EmbedType, Platform, ResourceDraft, ResourceType } from "@/lib/types";
 
 export interface EditorChannel {
@@ -58,9 +54,7 @@ export interface EditorInitialVideo {
   title: string;
   video_url: string;
   embed_type: EmbedType;
-  thumbnail_url: string | null;
-  excerpt: string;
-  blog_content: string;
+  blog_script: string;
   platform: Platform;
   resources: EditorResourceInitial[];
 }
@@ -111,10 +105,8 @@ export function PostEditor({
   const [channelId, setChannelId] = useState<string>(initialVideo?.channel_id ?? "");
   const [videoUrl, setVideoUrl] = useState(initialVideo?.video_url ?? "");
   const [title, setTitle] = useState(initialVideo?.title ?? "");
-  const [excerpt, setExcerpt] = useState(initialVideo?.excerpt ?? "");
-  const [thumbnailUrl, setThumbnailUrl] = useState(initialVideo?.thumbnail_url ?? "");
-  const [content, setContent] = useState(initialVideo?.blog_content ?? "");
-  const [contentTab, setContentTab] = useState<"write" | "preview">("write");
+  const [script, setScript] = useState(initialVideo?.blog_script ?? "");
+  const [scriptTab, setScriptTab] = useState<"write" | "preview">("write");
   const [resources, setResources] = useState<EditorResource[]>(() =>
     (initialVideo?.resources ?? []).map((resource) => ({
       key: resource.id,
@@ -158,11 +150,7 @@ export function PostEditor({
   const parsedPlatform: Platform | null =
     parsed.embedType === "youtube" ? "youtube" : parsed.embedType === "instagram" ? "insta" : null;
   const platformMismatch = Boolean(embedReady && parsedPlatform && parsedPlatform !== platform);
-  const stats = useMemo(() => contentStats(content), [content]);
-
-  const trimmedThumbnail = thumbnailUrl.trim();
-  const thumbnailIsSafe = !trimmedThumbnail || isSafeHttpUrl(trimmedThumbnail) || trimmedThumbnail.startsWith("/");
-  const effectiveThumbnail = thumbnailIsSafe ? trimmedThumbnail || parsed.thumbnailUrl || null : null;
+  const stats = useMemo(() => scriptStats(script), [script]);
 
   // Debounce the live preview so iframes don't reload on every keystroke.
   const [previewUrl, setPreviewUrl] = useState(videoUrl);
@@ -177,10 +165,10 @@ export function PostEditor({
     if (!el) return;
     const start = el.selectionStart;
     const end = el.selectionEnd;
-    const selected = content.slice(start, end) || placeholder;
-    const next = content.slice(0, start) + before + selected + after + content.slice(end);
-    setContent(next);
-    setContentTab("write");
+    const selected = script.slice(start, end) || placeholder;
+    const next = script.slice(0, start) + before + selected + after + script.slice(end);
+    setScript(next);
+    setScriptTab("write");
     window.requestAnimationFrame(() => {
       el.focus();
       el.setSelectionRange(start + before.length, start + before.length + selected.length);
@@ -191,10 +179,10 @@ export function PostEditor({
     const el = textareaRef.current;
     if (!el) return;
     const start = el.selectionStart;
-    const lineStart = content.lastIndexOf("\n", start - 1) + 1;
-    const next = content.slice(0, lineStart) + prefix + content.slice(lineStart);
-    setContent(next);
-    setContentTab("write");
+    const lineStart = script.lastIndexOf("\n", start - 1) + 1;
+    const next = script.slice(0, lineStart) + prefix + script.slice(lineStart);
+    setScript(next);
+    setScriptTab("write");
     window.requestAnimationFrame(() => {
       el.focus();
       const pos = start + prefix.length;
@@ -213,11 +201,9 @@ export function PostEditor({
         : "That is an Instagram link. Switch Platform to Instagram (or paste a YouTube link).";
     }
     const cleanTitle = title.trim();
-    if (cleanTitle.length < 2) return "Add a post title (at least 2 characters).";
+    if (cleanTitle.length < 2) return "Add a video title (at least 2 characters).";
     if (cleanTitle.length > 100) return "Keep the title under 100 characters.";
-    if (excerpt.trim().length > 300) return "Keep the SEO excerpt under 300 characters.";
-    if (trimmedThumbnail && !thumbnailIsSafe) return "Thumbnail URL must be a valid https:// image link.";
-    if (!content.trim()) return "Write the blog post content before publishing.";
+    if (!script.trim()) return "Add the blog & video script before publishing.";
     for (let i = 0; i < resources.length; i += 1) {
       const resource = resources[i];
       const n = i + 1;
@@ -268,9 +254,8 @@ export function PostEditor({
         title: title.trim(),
         video_url: videoUrl.trim(),
         embed_type: parsed.embedType,
-        thumbnail_url: trimmedThumbnail || null,
-        excerpt: excerpt.trim(),
-        blog_content: content,
+        thumbnail_url: null,
+        blog_script: script,
         resources: drafts,
       });
       if (result.ok) {
@@ -306,11 +291,11 @@ export function PostEditor({
             Back to Dashboard
           </Link>
           <p className="mt-3 font-mono-code text-[11px] font-bold uppercase tracking-[0.16em] text-ink/55">
-            {isEdit ? "Edit existing blog guide" : "Create a new blog guide"}
+            {isEdit ? "Edit existing breakdown" : "Create a new breakdown"}
           </p>
           <h1 className="mt-1.5 flex flex-wrap items-center gap-2.5 text-3xl font-black uppercase leading-none tracking-[-0.04em] sm:text-4xl">
             {isEdit ? <Pencil className="h-7 w-7" strokeWidth={2.8} aria-hidden="true" /> : null}
-            {isEdit ? "Edit Blog Post" : "New Blog Post"}
+            {isEdit ? "Edit Video Post" : "New Video Post"}
           </h1>
         </div>
         {isEdit ? (
@@ -394,7 +379,7 @@ export function PostEditor({
               {embedReady ? (
                 <span className="inline-flex items-center gap-1 rounded-lg border-2 border-ink bg-lime px-2 py-1 text-[10px] font-black uppercase leading-none tracking-wide shadow-brut-sm">
                   <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />
-                  Auto-embed ready
+                  Auto-embed ready ✓
                 </span>
               ) : videoUrl.trim() && parsed.error ? (
                 <span className="text-[11px] font-bold text-coral">{parsed.error}</span>
@@ -471,10 +456,12 @@ export function PostEditor({
                     <ExternalLink className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
                     Open original
                   </a>
-                  <p className="mt-3 text-[11px] font-semibold leading-snug text-ink/50">
-                    Previews use the real platform embed. If a creator&apos;s video is private, the embed may show a
-                    login/error frame — the post still links to the original.
-                  </p>
+                  {!isEdit ? (
+                    <p className="mt-3 text-[11px] font-semibold leading-snug text-ink/50">
+                      Tip: previews use the real platform embed. If a creator&apos;s video is private, the embed may show a
+                      login/error frame — the post still links to the original.
+                    </p>
+                  ) : null}
                 </div>
               </div>
             ) : (
@@ -492,11 +479,11 @@ export function PostEditor({
         </SectionCard>
 
         {/* 02 — Details */}
-        <SectionCard number="02" title="SEO & Post Details" note="Shown on cards, Google results & headings">
+        <SectionCard number="02" title="Post Details" note="Shown on cards & headings">
           <div>
             <div className="flex items-center justify-between">
               <label htmlFor="post-title" className={labelClass}>
-                Post title (H1)
+                Video title
               </label>
               <span className="font-mono-code text-[10px] font-bold text-ink/50">{title.length}/100</span>
             </div>
@@ -512,142 +499,49 @@ export function PostEditor({
                 value={title}
                 maxLength={100}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="e.g. How to Build an AI Coding Workflow in 2027"
+                placeholder="e.g. FREE2027: 3 AI Coding Tools"
                 className="brut-input pl-9 text-base font-extrabold sm:text-lg"
               />
             </div>
-            <p className="mt-1.5 text-xs font-medium text-ink/60">
-              Aim for 45–65 characters and put the main keyword near the start. This is also the URL slug.
-            </p>
-          </div>
-
-          <div className="mt-4">
-            <div className="flex items-center justify-between">
-              <label htmlFor="post-excerpt" className={labelClass}>
-                SEO excerpt / summary
-              </label>
-              <span
-                className={cn(
-                  "font-mono-code text-[10px] font-bold",
-                  excerpt.trim().length > 300 ? "text-coral" : excerpt.trim().length > 160 ? "text-ink/70" : "text-ink/50",
-                )}
-              >
-                {excerpt.trim().length}/300 · ideal 140–160
-              </span>
-            </div>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-ink/50"
-                strokeWidth={2.8}
-                aria-hidden="true"
-              />
-              <textarea
-                id="post-excerpt"
-                value={excerpt}
-                onChange={(event) => setExcerpt(event.target.value)}
-                rows={2}
-                placeholder="One or two clear sentences that answer: what will the reader learn? Used on cards, Google results and the top of the post."
-                className="brut-input resize-y pl-9 text-sm font-semibold leading-relaxed"
-              />
-            </div>
-            <p className="mt-1.5 text-xs font-medium text-ink/60">
-              Optional — leave it blank and the first paragraph of the post is used automatically.
-            </p>
-          </div>
-
-          <div className="mt-4">
-            <label htmlFor="post-thumbnail" className={labelClass}>
-              Thumbnail image URL (optional)
-            </label>
-            <div className="relative">
-              <ImageIcon
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50"
-                strokeWidth={2.8}
-                aria-hidden="true"
-              />
-              <input
-                id="post-thumbnail"
-                type="url"
-                inputMode="url"
-                value={thumbnailUrl}
-                onChange={(event) => setThumbnailUrl(event.target.value)}
-                placeholder={parsed.thumbnailUrl || "https://.../cover.jpg"}
-                className="brut-input pl-9 font-mono-code text-sm"
-                aria-invalid={Boolean(trimmedThumbnail && !thumbnailIsSafe)}
-              />
-            </div>
-            <p className="mt-1.5 text-xs font-medium text-ink/60">
-              Used for cards, social previews (Open Graph) and thumbnail structured data. Leave it blank to use the
-              video&apos;s automatic thumbnail (YouTube) or the site cover image (Instagram).
-            </p>
-            {trimmedThumbnail && !thumbnailIsSafe ? (
-              <p role="alert" className="mt-2 text-xs font-bold text-coral">
-                Enter a valid https:// image URL or a /api/files/... path.
-              </p>
-            ) : null}
-            {effectiveThumbnail ? (
-              <div className="mt-3 flex items-center gap-3 rounded-xl border-2 border-dashed border-ink/30 bg-white/60 p-2.5">
-                <div className="h-16 w-28 shrink-0 overflow-hidden rounded-lg border-2 border-ink bg-ink">
-                  <img src={effectiveThumbnail} alt="Thumbnail preview" className="h-full w-full object-cover" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-black uppercase tracking-wide">
-                    {trimmedThumbnail ? "Custom thumbnail" : "Auto thumbnail"}
-                  </p>
-                  <p className="mt-0.5 break-all font-mono-code text-[10px] font-semibold text-ink/55">
-                    {effectiveThumbnail}
-                  </p>
-                </div>
-              </div>
-            ) : null}
           </div>
         </SectionCard>
 
-        {/* 03 — Blog content */}
-        <SectionCard number="03" title="Blog Post Content" note="Markdown supported · H2/H3 become sections & TOC">
+        {/* 03 — Script */}
+        <SectionCard number="03" title="Blog & Video Script" note="Markdown supported">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 rounded-full border-brut border-ink bg-paper p-1 shadow-brut-sm">
               <button
                 type="button"
-                onClick={() => setContentTab("write")}
+                onClick={() => setScriptTab("write")}
                 className={cn(
                   "rounded-full border-2 px-3.5 py-1.5 text-xs font-black uppercase leading-none tracking-wide transition-colors",
-                  contentTab === "write" ? "border-ink bg-lime" : "border-transparent hover:bg-white",
+                  scriptTab === "write" ? "border-ink bg-lime" : "border-transparent hover:bg-white",
                 )}
               >
                 Write
               </button>
               <button
                 type="button"
-                onClick={() => setContentTab("preview")}
+                onClick={() => setScriptTab("preview")}
                 className={cn(
                   "rounded-full border-2 px-3.5 py-1.5 text-xs font-black uppercase leading-none tracking-wide transition-colors",
-                  contentTab === "preview" ? "border-ink bg-sun" : "border-transparent hover:bg-white",
+                  scriptTab === "preview" ? "border-ink bg-sun" : "border-transparent hover:bg-white",
                 )}
               >
                 Preview
               </button>
             </div>
 
-            {contentTab === "write" ? (
+            {scriptTab === "write" ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => prefixLine("## ")}
                   className="brut-btn brut-btn-sm bg-paper px-2 py-1.5 text-[10px]"
-                  title="Section heading (H2)"
+                  title="Heading"
                 >
                   <Heading2 className="h-3.5 w-3.5" strokeWidth={2.8} aria-hidden="true" />
                   H2
-                </button>
-                <button
-                  type="button"
-                  onClick={() => prefixLine("### ")}
-                  className="brut-btn brut-btn-sm bg-paper px-2 py-1.5 text-[10px]"
-                  title="Sub-heading (H3)"
-                >
-                  <Heading3 className="h-3.5 w-3.5" strokeWidth={2.8} aria-hidden="true" />
-                  H3
                 </button>
                 <button
                   type="button"
@@ -657,15 +551,6 @@ export function PostEditor({
                 >
                   <Bold className="h-3.5 w-3.5" strokeWidth={2.8} aria-hidden="true" />
                   Bold
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyWrap("[", "](https://example.com)", "link text")}
-                  className="brut-btn brut-btn-sm bg-paper px-2 py-1.5 text-[10px]"
-                  title="Link"
-                >
-                  <Link2 className="h-3.5 w-3.5" strokeWidth={2.8} aria-hidden="true" />
-                  Link
                 </button>
                 <button
                   type="button"
@@ -698,25 +583,23 @@ export function PostEditor({
             ) : null}
           </div>
 
-          {contentTab === "write" ? (
+          {scriptTab === "write" ? (
             <textarea
               ref={textareaRef}
-              id="post-content"
-              aria-label="Blog post content (Markdown)"
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              rows={20}
-              placeholder={
-                "Start with a short, direct answer to the question in the title.\n\n## Why this matters\nExplain the context in 2–3 short paragraphs.\n\n## Step-by-step guide\n1. First step\n2. Second step\n\n> Tip: pull out the most important insight as a quote.\n\n## FAQ\n### Question one?\nShort answer.\n\n## Final thoughts\nWrap up and tell the reader what to do next."
-              }
-              className="brut-input thin-scrollbar mt-3 min-h-[420px] resize-y font-mono-code text-[13px] font-medium leading-relaxed"
+              id="post-script"
+              aria-label="Blog and video script (Markdown)"
+              value={script}
+              onChange={(event) => setScript(event.target.value)}
+              rows={18}
+              placeholder={"# Hook\nStart with a strong opening line…\n\n## Steps\n1. First step\n2. Second step\n\n```js\nconsole.log('ship it');\n```"}
+              className="brut-input thin-scrollbar mt-3 min-h-[380px] resize-y font-mono-code text-[13px] font-medium leading-relaxed"
             />
           ) : (
-            <div className="thin-scrollbar mt-3 max-h-[560px] min-h-[420px] overflow-y-auto rounded-xl border-brut border-ink bg-white p-4 shadow-brut-sm sm:p-6">
-              {content.trim() ? (
-                <MarkdownLite content={content} article />
+            <div className="thin-scrollbar mt-3 max-h-[520px] min-h-[380px] overflow-y-auto rounded-xl border-brut border-ink bg-white p-4 shadow-brut-sm sm:p-5">
+              {script.trim() ? (
+                <MarkdownLite content={script} />
               ) : (
-                <p className="text-sm font-medium text-ink/50">Nothing to preview yet — write your blog post first.</p>
+                <p className="text-sm font-medium text-ink/50">Nothing to preview yet — write your script first.</p>
               )}
             </div>
           )}
@@ -726,11 +609,6 @@ export function PostEditor({
             <span className="brut-pill bg-paper">~{stats.minutes} min read</span>
             <span className="brut-pill bg-paper">Markdown</span>
           </div>
-          <p className="mt-2 text-xs font-medium leading-relaxed text-ink/55">
-            SEO tips: use one <span className="font-mono-code font-bold">##</span> heading per main topic, include a{" "}
-            <span className="font-mono-code font-bold">## FAQ</span> section (it becomes FAQ structured data for Google),
-            and aim for 600+ helpful words with real examples, lists, tables or code.
-          </p>
         </SectionCard>
 
         {/* 04 — Resources */}
@@ -745,7 +623,7 @@ export function PostEditor({
                 {isEdit ? "Ready to update?" : "Ready to go live?"}
               </p>
               <p className="mt-1 text-sm font-medium text-ink/65">
-                {resources.length} resource{resources.length === 1 ? "" : "s"} attached · {stats.words} blog words
+                {resources.length} resource{resources.length === 1 ? "" : "s"} attached · {stats.words} script words
                 {selectedChannel ? ` · ${selectedChannel.name}` : ""}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-1.5">

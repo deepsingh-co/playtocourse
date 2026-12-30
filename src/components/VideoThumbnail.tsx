@@ -4,16 +4,14 @@ import { useState } from "react";
 import { Play } from "lucide-react";
 import { PlatformIcon } from "@/components/PlatformBadges";
 import { getAutoThumbnail } from "@/lib/embedParser";
-import type { Channel, Resource, VideoWithResources } from "@/lib/types";
+import type { Channel, VideoWithResources } from "@/lib/types";
 
 export function VideoThumbnail({
   video,
   channel,
   badgeText,
 }: {
-  video: Pick<VideoWithResources, "title" | "thumbnail_url" | "video_url" | "embed_type"> & {
-    resources: Pick<Resource, "type">[];
-  };
+  video: Pick<VideoWithResources, "title" | "thumbnail_url" | "video_url" | "embed_type" | "resources">;
   channel: Pick<Channel, "name" | "platform" | "accent_color">;
   badgeText?: string;
 }) {

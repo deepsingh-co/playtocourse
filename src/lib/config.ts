@@ -1,16 +1,12 @@
-export const SITE_NAME = "Play To Course";
-export const SITE_BRAND_LINE = "Creator Blogs & Dynamic Skills Hub";
-export const SITE_TAGLINE = "Turn creator videos into practical guides and ready-to-use skills.";
+export const SITE_NAME = "Play To Code";
+export const SITE_BRAND_LINE = "Creator Scripts & Dynamic Skills Hub";
+export const SITE_TAGLINE = "Turn creator videos into executable skills.";
 export const SITE_DESCRIPTION =
-  "Play To Course turns Instagram and YouTube creator videos into in-depth blog guides, prompts, PDFs, links and downloadable skills you can use right away. Browse creators, read the guide and grab every resource in one place.";
+  "Play To Code turns creator videos into scripts, prompts, docs, PDFs and downloadable skills you can use right away. Browse Instagram and YouTube channels, open a video and grab every resource.";
 export const DEFAULT_SITE_URL = "https://playtocourse.app";
 export const DEFAULT_ADMIN_SECRET_PATH = "/studio-ptc-9x4k";
-export const DEFAULT_ADMIN_EMAIL = "admin@playtocourse.app";
-export const DEFAULT_MOCK_PASSWORD = "PlayToCourse#2027";
-
-/** Default channel step pills (customisable per channel in the admin console). */
-export const DEFAULT_STEP1_LABEL = "STEP 1: BLOG";
-export const DEFAULT_STEP2_LABEL = "STEP 2: RESOURCES";
+export const DEFAULT_ADMIN_EMAIL = "admin@playtocode.studio";
+export const DEFAULT_MOCK_PASSWORD = "PlayToCode#2027";
 
 export function getSiteUrl(): string {
   const raw = (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).trim();
@@ -57,9 +53,4 @@ export function getMockAdminPassword(): string {
 export function isMockAdminAllowed(): boolean {
   if (process.env.ADMIN_ALLOW_MOCK?.trim() === "1") return true;
   return !process.env.VERCEL;
-}
-
-/** True when the contact form should persist messages into Supabase. */
-export function usesSupabaseData(): boolean {
-  return isSupabaseConfigured();
 }
