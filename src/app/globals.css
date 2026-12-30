@@ -162,33 +162,38 @@ body {
   }
 }
 
-/* Markdown-lite rendering (scripts, prompts, skills) */
+/* Markdown rendering (blog posts, prompts and .md skills) */
 .md-body {
   font-size: 0.925rem;
   line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 .md-body > * + * {
-  margin-top: 0.7rem;
+  margin-top: 0.75rem;
 }
 .md-body h1,
 .md-body h2,
-.md-body h3 {
+.md-body h3,
+.md-body h4 {
   font-weight: 900;
   letter-spacing: -0.01em;
-  line-height: 1.25;
+  line-height: 1.28;
 }
 .md-body h1 {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
 }
 .md-body h2 {
-  font-size: 1.05rem;
+  font-size: 1.075rem;
 }
 .md-body h3 {
   font-size: 0.975rem;
 }
+.md-body h4 {
+  font-size: 0.9rem;
+}
 .md-body ul,
 .md-body ol {
-  padding-left: 1.25rem;
+  padding-left: 1.3rem;
 }
 .md-body ul {
   list-style: disc;
@@ -197,7 +202,7 @@ body {
   list-style: decimal;
 }
 .md-body li + li {
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
 }
 .md-body li::marker {
   font-weight: 900;
@@ -222,6 +227,7 @@ body {
   overflow-x: auto;
   font-size: 0.8rem;
   line-height: 1.6;
+  overflow-wrap: normal;
 }
 .md-body pre code {
   background: transparent;
@@ -229,6 +235,7 @@ body {
   padding: 0;
   color: inherit;
   font-size: inherit;
+  white-space: pre;
 }
 .md-body blockquote {
   border-left: 4px solid #111111;
@@ -242,6 +249,156 @@ body {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 2px;
+}
+.md-body hr {
+  border: 0;
+  border-top: 2.5px dashed rgba(17, 17, 17, 0.25);
+  margin: 1.5rem 0;
+}
+.md-body del {
+  opacity: 0.65;
+}
+
+/* Tables */
+.md-body .md-table-wrap {
+  overflow-x: auto;
+  border: 2.5px solid #111111;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 4px 4px 0 #111111;
+}
+.md-body table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.md-body th {
+  background: #ffe14d;
+  border-bottom: 2.5px solid #111111;
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.md-body td {
+  border-bottom: 2px solid rgba(17, 17, 17, 0.12);
+  padding: 0.6rem 0.8rem;
+  vertical-align: top;
+  font-weight: 500;
+}
+.md-body tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Figures */
+.md-body .md-figure {
+  margin: 1.25rem 0;
+  overflow: hidden;
+  border: 2.5px solid #111111;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 4px 4px 0 #111111;
+}
+.md-body .md-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.md-body .md-figure figcaption {
+  border-top: 2.5px solid #111111;
+  background: #fbfbf5;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Blog article typography — comfortable long-form reading on the dotted paper */
+.md-body.blog-prose {
+  font-size: 1.02rem;
+  line-height: 1.82;
+}
+.blog-prose > * + * {
+  margin-top: 1.05rem;
+}
+.blog-prose h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-top: 2.2rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2.5px solid #111111;
+  font-size: clamp(1.32rem, 1.15rem + 0.7vw, 1.65rem);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.blog-prose h2::before {
+  content: "";
+  flex: none;
+  width: 0.72rem;
+  height: 0.72rem;
+  transform: rotate(-6deg) translateY(-0.08rem);
+  border: 2px solid #111111;
+  border-radius: 4px;
+  background: #ffe14d;
+}
+.blog-prose > h2:first-child {
+  margin-top: 0;
+}
+.blog-prose h3 {
+  margin-top: 1.7rem;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+.blog-prose h4 {
+  margin-top: 1.3rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.blog-prose p {
+  color: rgba(17, 17, 17, 0.88);
+}
+.blog-prose strong {
+  background: linear-gradient(transparent 62%, rgba(255, 225, 77, 0.9) 62%);
+  padding: 0 0.08em;
+  color: #111111;
+  font-weight: 850;
+}
+.blog-prose blockquote {
+  margin: 1.4rem 0;
+  padding: 0.8rem 1rem;
+  border: 2.5px solid #111111;
+  border-left-width: 8px;
+  border-radius: 0 14px 14px 0;
+  background: #ffe14d;
+  box-shadow: 4px 4px 0 #111111;
+  font-weight: 700;
+}
+.blog-prose ul,
+.blog-prose ol {
+  padding-left: 1.45rem;
+}
+.blog-prose li + li {
+  margin-top: 0.42rem;
+}
+.blog-prose blockquote,
+.blog-prose table,
+.blog-prose .md-table-wrap,
+.blog-prose pre {
+  font-size: 0.9rem;
+}
+.blog-prose h2[id],
+.blog-prose h3[id] {
+  scroll-margin-top: 7.5rem;
+}
+@media (min-width: 640px) {
+  .md-body.blog-prose {
+    font-size: 1.06rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

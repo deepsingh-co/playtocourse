@@ -1,7 +1,7 @@
 /**
- * Hand-written Supabase database types for the three public tables plus the
- * click-tracking RPC. Keeping this file lets the app type-check without a
- * generated schema and stays in sync with supabase/schema.sql.
+ * Hand-written Supabase database types for the public tables, the contact
+ * inbox and the click-tracking RPC. Keeping this file lets the app type-check
+ * without a generated schema and stays in sync with supabase/schema.sql.
  */
 
 export interface Database {
@@ -52,7 +52,8 @@ export interface Database {
           video_url: string;
           embed_type: "youtube" | "instagram" | "none";
           thumbnail_url: string | null;
-          blog_script: string;
+          excerpt: string;
+          blog_content: string;
           is_published: boolean;
           created_at: string;
         };
@@ -64,7 +65,8 @@ export interface Database {
           video_url: string;
           embed_type: "youtube" | "instagram" | "none";
           thumbnail_url?: string | null;
-          blog_script?: string;
+          excerpt?: string;
+          blog_content?: string;
           is_published?: boolean;
           created_at?: string;
         };
@@ -109,6 +111,28 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<{ email: string; created_at: string }>;
+        Relationships: [];
+      };
+      contact_messages: {
+        Row: {
+          id: string;
+          name: string;
+          email: string;
+          subject: string;
+          message: string;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          email: string;
+          subject: string;
+          message: string;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["contact_messages"]["Insert"]>;
         Relationships: [];
       };
     };

@@ -2,38 +2,49 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink, LayoutDashboard, LogOut, PanelsTopLeft, PlusCircle } from "lucide-react";
+import { ExternalLink, Inbox, LayoutDashboard, LogOut, PanelsTopLeft, PlusCircle } from "lucide-react";
 import { logoutAdmin } from "@/app/studio-admin/actions";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/format";
 
 interface NavItem {
-  key: "dashboard" | "new" | "channels";
+  key: "dashboard" | "new" | "channels" | "messages";
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
+  badge?: number;
 }
 
 export function AdminShell({
   adminPath,
   email,
   mode,
+  unreadMessages = 0,
   children,
 }: {
   adminPath: string;
   email: string;
   mode: "supabase" | "mock";
+  unreadMessages?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "";
   const isNew = pathname.includes("/new-post") || pathname.includes("/edit/");
   const isChannels = pathname.endsWith("/channels");
-  const activeKey: NavItem["key"] = isChannels ? "channels" : isNew ? "new" : "dashboard";
+  const isMessages = pathname.endsWith("/messages");
+  const activeKey: NavItem["key"] = isMessages ? "messages" : isChannels ? "channels" : isNew ? "new" : "dashboard";
 
   const items: NavItem[] = [
     { key: "dashboard", href: `${adminPath}/dashboard`, label: "Dashboard", icon: LayoutDashboard },
     { key: "new", href: `${adminPath}/new-post`, label: "+ New Post", icon: PlusCircle },
     { key: "channels", href: `${adminPath}/channels`, label: "Manage Channels", icon: PanelsTopLeft },
+    {
+      key: "messages",
+      href: `${adminPath}/messages`,
+      label: "Messages",
+      icon: Inbox,
+      badge: unreadMessages > 0 ? unreadMessages : undefined,
+    },
   ];
 
   return (
@@ -65,7 +76,12 @@ export function AdminShell({
                 )}
               >
                 <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.7} aria-hidden="true" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.badge ? (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-coral px-1 font-mono-code text-[10px] font-black leading-none">
+                    {item.badge > 99 ? "99+" : item.badge}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
@@ -124,6 +140,11 @@ export function AdminShell({
               >
                 <Icon className="h-3.5 w-3.5" strokeWidth={2.8} aria-hidden="true" />
                 {item.label}
+                {item.badge ? (
+                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full border border-ink bg-coral px-1 font-mono-code text-[9px] font-black leading-none">
+                    {item.badge > 99 ? "99+" : item.badge}
+                  </span>
+                ) : null}
               </Link>
             );
           })}

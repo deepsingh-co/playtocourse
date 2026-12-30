@@ -6,25 +6,34 @@ import { ToastProvider } from "@/components/Toast";
 import { DEFAULT_SITE_URL, SITE_BRAND_LINE, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "@/lib/config";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, "");
+const defaultTitle = `${SITE_NAME} — ${SITE_BRAND_LINE}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(`${siteUrl}/`),
   title: {
-    default: `${SITE_NAME} — ${SITE_BRAND_LINE}`,
-    template: `%s · ${SITE_NAME}`,
+    default: defaultTitle,
+    template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: [
-    "Play To Code",
-    "creator scripts",
-    "coding reels scripts",
-    "YouTube tutorial scripts",
+    "Play To Course",
+    "creator blog",
+    "creator guides",
+    "Instagram reel guide",
+    "YouTube tutorial blog",
     "AI prompts",
     "downloadable skills",
-    "free coding resources",
+    "free creator resources",
+    "video downloader",
+    "Instagram video downloader",
+    "YouTube thumbnail downloader",
   ],
-  authors: [{ name: SITE_NAME }],
+  authors: [{ name: SITE_NAME, url: siteUrl }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "Education",
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -43,11 +52,14 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: ["/favicon.svg"],
+    apple: ["/favicon.svg"],
   },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {

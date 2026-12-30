@@ -27,7 +27,10 @@ export interface Video {
   video_url: string;
   embed_type: EmbedType;
   thumbnail_url: string | null;
-  blog_script: string;
+  /** Short SEO summary shown on cards, in meta description tags and at the top of the blog post. */
+  excerpt: string;
+  /** Markdown blog post body (rendered as a formatted article on /blog/[slug]). */
+  blog_content: string;
   is_published: boolean;
   created_at: string;
 }
@@ -42,6 +45,16 @@ export interface Resource {
   file_name: string | null;
   click_count: number;
   display_order: number;
+  created_at: string;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  is_read: boolean;
   created_at: string;
 }
 
@@ -75,7 +88,8 @@ export interface VideoPayload {
   video_url: string;
   embed_type: EmbedType;
   thumbnail_url: string | null;
-  blog_script: string;
+  excerpt: string;
+  blog_content: string;
   resources: ResourceDraft[];
 }
 
@@ -97,4 +111,19 @@ export interface ActionResult {
   ok: boolean;
   error?: string;
   slug?: string;
+}
+
+/** Serialisable card model for blog listings, related guides and search. */
+export interface BlogCardData {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  thumbnail_url: string | null;
+  video_url: string;
+  embed_type: EmbedType;
+  created_at: string;
+  readMinutes: number;
+  channel: Pick<Channel, "name" | "handle" | "platform" | "accent_color" | "avatar_url" | "slug">;
+  resources: Pick<Resource, "type">[];
 }

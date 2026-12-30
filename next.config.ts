@@ -6,6 +6,22 @@ const nextConfig: NextConfig = {
   // Trailing slashes are normalised in middleware so that blocked paths like
   // /admin/ return a direct 404 (instead of a 308 to /admin).
   skipTrailingSlashRedirect: true,
+  async redirects() {
+    return [
+      // Posts moved from /video/[slug] to the SEO-friendly /blog/[slug] route.
+      // 308 permanent so Google transfers any existing ranking signals.
+      {
+        source: "/video/:slug",
+        destination: "/blog/:slug",
+        permanent: true,
+      },
+      {
+        source: "/video/:slug/",
+        destination: "/blog/:slug",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

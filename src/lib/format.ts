@@ -76,32 +76,6 @@ export function timeAgo(iso: string): string {
   return `${rounded} ${unit}${rounded === 1 ? "" : "s"} ago`;
 }
 
-/** Strip markdown noise to produce short, readable excerpts. */
-export function excerptFromScript(script: string, maxLength = 118): string {
-  const text = script
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^[\s>*\-+]+/gm, "")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/[`*_~]/g, "")
-    .replace(/\|/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (text.length <= maxLength) return text;
-  const cut = text.slice(0, maxLength);
-  const lastSpace = cut.lastIndexOf(" ");
-  return `${cut.slice(0, lastSpace > 60 ? lastSpace : maxLength).trim()}…`;
-}
-
-export function scriptStats(script: string): { words: number; minutes: number } {
-  const words = script
-    .replace(/[#>*`_\-\[\]()]/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
-  return { words, minutes: Math.max(1, Math.round(words / 160)) };
-}
-
 export function slugify(input: string): string {
   return input
     .toLowerCase()
@@ -138,7 +112,7 @@ export function isSafeAssetUrl(raw: string): boolean {
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "PT";
+  if (parts.length === 0) return "PTC";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }

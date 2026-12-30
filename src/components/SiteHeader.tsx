@@ -1,85 +1,233 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Download, Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { PlatformIcon } from "@/components/PlatformBadges";
 import { cn } from "@/lib/format";
-import type { Platform } from "@/lib/types";
+import { SITE_BRAND_LINE } from "@/lib/config";
 
-const tabBase =
-  "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-transparent px-3 py-1.5 text-sm font-black leading-none tracking-tight transition-all duration-100 sm:flex-none sm:px-5";
-
-export function TabLinks({ activeTab, instaCount = 4, youtubeCount = 4 }: { activeTab: Platform; instaCount?: number; youtubeCount?: number }) {
-  return (
-    <div className="flex w-full items-center gap-1 rounded-full border-brut border-ink bg-paper p-1 shadow-brut sm:w-auto">
-      <Link
-        href="/?tab=insta"
-        aria-current={activeTab === "insta" ? "page" : undefined}
-        className={cn(tabBase, activeTab === "insta" ? "border-ink bg-lime shadow-brut-sm" : "hover:bg-white")}
-      >
-        Insta ({instaCount})
-      </Link>
-      <Link
-        href="/?tab=youtube"
-        aria-current={activeTab === "youtube" ? "page" : undefined}
-        className={cn(tabBase, activeTab === "youtube" ? "border-ink bg-coral shadow-brut-sm" : "hover:bg-white")}
-      >
-        YouTube ({youtubeCount})
-      </Link>
-    </div>
-  );
+interface NavLink {
+  href: string;
+  label: string;
+  isActive: (pathname: string) => boolean;
 }
 
-export function SiteHeader({
-  activeTab,
-  instaCount = 4,
-  youtubeCount = 4,
-}: {
-  activeTab: Platform;
-  instaCount?: number;
-  youtubeCount?: number;
-}) {
-  const placeholder = "Search creators or scripts...";
+const NAV_LINKS: NavLink[] = [
+  {
+    href: "/",
+    label: "Channels",
+    isActive: (p) => p === "/" || p.startsWith("/channel/"),
+  },
+  {
+    href: "/blog",
+    label: "Blog",
+    isActive: (p) => p === "/blog" || p.startsWith("/blog/"),
+  },
+  {
+    href: "/contact",
+    label: "Contact",
+    isActive: (p) => p === "/contact",
+  },
+];
+
+const DOWNLOADER_HREF = "/tools/video-downloader";
+
+export function SiteHeader() {
+  const pathname = usePathname() || "/";
+  const [open, setOpen] = useState(false);
+
+  // Close the mobile menu whenever the route changes.
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  const downloaderActive = pathname === DOWNLOADER_HREF || pathname.startsWith(`${DOWNLOADER_HREF}/`);
+
   return (
     <header className="sticky top-0 z-40 border-b-brut border-ink bg-paper/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-6">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:border-brut focus:border-ink focus:bg-sun focus:px-4 focus:py-2 focus:text-sm focus:font-black"
+      >
+        Skip to content
+      </a>
+      <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Logo />
-        <div className="flex justify-center">
-          <TabLinks activeTab={activeTab} instaCount={instaCount} youtubeCount={youtubeCount} />
-        </div>
-        <form action="/" method="get" className="relative w-full lg:w-[320px]">
-          <input type="hidden" name="tab" value={activeTab} />
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/55" strokeWidth={2.8} aria-hidden="true" />
-          <input
-            type="search"
-            name="q"
-            placeholder={placeholder}
-            aria-label={placeholder}
-            className="w-full rounded-xl border-brut border-ink bg-white py-2.5 pl-9 pr-9 text-sm font-semibold text-ink outline-none shadow-brut-sm placeholder:font-medium placeholder:text-ink/40 focus:shadow-brut"
-          />
-          <button
-            type="submit"
-            aria-label="Search"
-            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg border-2 border-ink bg-sun transition-transform hover:-translate-y-[calc(50%+1px)] active:translate-y-[-50%]"
+
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+          {NAV_LINKS.map((link) => {
+            const active = link.isActive(pathname);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "rounded-xl border-2 px-3.5 py-2 text-[13px] font-black uppercase leading-none tracking-wide transition-all duration-100",
+                  active
+                    ? "border-ink bg-sun shadow-brut-sm"
+                    : "border-transparent text-ink/80 hover:border-ink hover:bg-white hover:text-ink",
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href={DOWNLOADER_HREF}
+            aria-current={downloaderActive ? "page" : undefined}
+            className={cn(
+              "brut-btn brut-btn-sm hidden px-3.5 py-2 text-[12px] lg:inline-flex",
+              downloaderActive ? "bg-sky" : "bg-lime",
+            )}
           >
-            <PlatformIcon platform={activeTab} className="hidden" />
-            <span className="text-[10px] font-black" aria-hidden="true">→</span>
+            <Download className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+            Video Downloader
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="flex h-10 w-10 items-center justify-center rounded-xl border-brut border-ink bg-paper shadow-brut-sm transition-transform active:translate-x-0.5 active:translate-y-0.5 lg:hidden"
+          >
+            {open ? <X className="h-5 w-5" strokeWidth={3} aria-hidden="true" /> : <Menu className="h-5 w-5" strokeWidth={3} aria-hidden="true" />}
           </button>
-        </form>
+        </div>
+
+        {open ? (
+          <div
+            id="mobile-nav"
+            className="absolute left-0 right-0 top-full z-50 border-b-brut border-ink bg-paper px-4 pb-5 pt-3 shadow-brut-lg lg:hidden"
+          >
+            <nav className="flex flex-col gap-2" aria-label="Mobile navigation">
+              {NAV_LINKS.map((link) => {
+                const active = link.isActive(pathname);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex items-center justify-between rounded-xl border-brut border-ink px-4 py-3 text-sm font-black uppercase tracking-tight shadow-brut-sm",
+                      active ? "bg-sun" : "bg-white",
+                    )}
+                  >
+                    {link.label}
+                    <span aria-hidden="true" className="font-mono-code text-xs opacity-60">
+                      →
+                    </span>
+                  </Link>
+                );
+              })}
+              <Link
+                href={DOWNLOADER_HREF}
+                aria-current={downloaderActive ? "page" : undefined}
+                className={cn(
+                  "brut-btn mt-1 w-full py-3 text-sm",
+                  downloaderActive ? "bg-sky" : "bg-lime",
+                )}
+              >
+                <Download className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                Video Downloader
+              </Link>
+            </nav>
+          </div>
+        ) : null}
       </div>
     </header>
   );
 }
 
 export function SiteFooter() {
+  const year = new Date().getFullYear();
   return (
-    <footer className="mt-14 border-t-brut border-ink bg-paper">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-3 px-4 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex items-center gap-2">
-          <Logo compact />
+    <footer className="mt-16 border-t-brut border-ink bg-paper">
+      <div className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-6">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.1fr]">
+          <div>
+            <Logo compact />
+            <p className="mt-3 max-w-xs text-sm font-medium leading-snug text-ink/70">
+              {SITE_BRAND_LINE}. Real creator videos turned into readable guides with prompts, PDFs, links, images and
+              downloadable skills attached.
+            </p>
+            <p className="mt-3 inline-flex rounded-lg border-2 border-ink bg-lime px-2.5 py-1 text-[10px] font-black uppercase tracking-wide">
+              Free · No login needed
+            </p>
+          </div>
+
+          <div>
+            <p className="font-mono-code text-[10px] font-black uppercase tracking-[0.16em] text-ink/50">Explore</p>
+            <ul className="mt-3 space-y-2 text-sm font-extrabold">
+              <li>
+                <Link href="/?tab=insta" className="hover:underline hover:decoration-2 hover:underline-offset-2">
+                  Instagram creators
+                </Link>
+              </li>
+              <li>
+                <Link href="/?tab=youtube" className="hover:underline hover:decoration-2 hover:underline-offset-2">
+                  YouTube creators
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog" className="hover:underline hover:decoration-2 hover:underline-offset-2">
+                  All blog guides
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="font-mono-code text-[10px] font-black uppercase tracking-[0.16em] text-ink/50">Tools</p>
+            <ul className="mt-3 space-y-2 text-sm font-extrabold">
+              <li>
+                <Link href={DOWNLOADER_HREF} className="hover:underline hover:decoration-2 hover:underline-offset-2">
+                  Video Downloader
+                </Link>
+              </li>
+              <li>
+                <Link href={`${DOWNLOADER_HREF}#thumbnail`} className="hover:underline hover:decoration-2 hover:underline-offset-2">
+                  Thumbnail Downloader
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:underline hover:decoration-2 hover:underline-offset-2">
+                  Contact us
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border-brut border-ink bg-sun p-4 shadow-brut-sm">
+            <p className="text-sm font-black uppercase leading-tight tracking-tight">Are you a creator?</p>
+            <p className="mt-1.5 text-xs font-semibold leading-snug text-ink/75">
+              Suggest your channel or a video and we will turn it into a guide with your resources.
+            </p>
+            <Link href="/contact" className="brut-btn brut-btn-sm mt-3 w-full bg-paper px-3 py-2 text-[11px]">
+              Suggest a creator →
+            </Link>
+          </div>
         </div>
-        <p className="text-xs font-bold uppercase tracking-wide text-ink/65 sm:text-right">
-          Scripts, prompts &amp; skills from creators you follow · No login needed
-        </p>
+
+        <div className="mt-8 flex flex-col gap-2 border-t-2 border-dashed border-ink/20 pt-5 text-[11px] font-semibold text-ink/60 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {year} Play To Course. All videos, names and trademarks belong to their respective owners.</p>
+          <p className="font-mono-code uppercase tracking-wide">Not affiliated with Instagram or YouTube.</p>
+        </div>
       </div>
     </footer>
   );

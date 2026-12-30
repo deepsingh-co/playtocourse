@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -58,8 +58,8 @@ const EMPTY_DRAFT: Draft = {
   avatar_url: null,
   badge: "NEW!",
   accent_color: "#FFE14D",
-  step1_label: "STEP 1: SCRIPT",
-  step2_label: "STEP 2: SKILL",
+  step1_label: "STEP 1: BLOG",
+  step2_label: "STEP 2: RESOURCES",
 };
 
 function AvatarUploader({
@@ -304,7 +304,7 @@ function ChannelFields({
             value={draft.step1_label}
             maxLength={40}
             onChange={(event) => onChange({ step1_label: event.target.value })}
-            placeholder="STEP 1: SCRIPT"
+            placeholder="STEP 1: BLOG"
             className="brut-input text-sm font-extrabold uppercase"
           />
         </Field>
@@ -315,7 +315,7 @@ function ChannelFields({
             value={draft.step2_label}
             maxLength={40}
             onChange={(event) => onChange({ step2_label: event.target.value })}
-            placeholder="STEP 2: SKILL"
+            placeholder="STEP 2: RESOURCES"
             className="brut-input text-sm font-extrabold uppercase"
           />
         </Field>
@@ -574,7 +574,7 @@ export function ChannelsManager({ channels }: { channels: Channel[] }) {
         <div className="brut-card mt-5 px-5 py-12 text-center">
           <p className="text-xl font-black uppercase">No channels on this tab yet</p>
           <p className="mx-auto mt-2 max-w-sm text-sm font-medium text-ink/60">
-            Use “+ ADD NEW CHANNEL” to connect your first {tab === "insta" ? "Instagram" : "YouTube"} creator.
+            Use “+ Add New Channel” to connect your first {tab === "insta" ? "Instagram" : "YouTube"} creator.
           </p>
         </div>
       )}

@@ -55,17 +55,17 @@ export function ChannelCard({ channel }: { channel: ChannelWithVideos }) {
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-lg border-2 border-ink bg-lime px-2.5 py-1 text-[10px] font-black uppercase leading-none tracking-wide">
-              {channel.step1_label || "STEP 1: SCRIPT"}
+              {channel.step1_label || "STEP 1: BLOG"}
             </span>
             <span className="inline-flex items-center rounded-lg border-2 border-ink bg-sun px-2.5 py-1 text-[10px] font-black uppercase leading-none tracking-wide">
-              {channel.step2_label || "STEP 2: SKILL"}
+              {channel.step2_label || "STEP 2: RESOURCES"}
             </span>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-paper px-2.5 py-1 text-[11px] font-black uppercase leading-none">
               <PlayCircle className="h-3.5 w-3.5" strokeWidth={2.8} aria-hidden="true" />
-              {videoCount} {videoCount === 1 ? "video" : "videos"}
+              {videoCount} {videoCount === 1 ? "guide" : "guides"}
             </span>
             <span className="text-[11px] font-bold uppercase tracking-wide text-ink/55">
               {resourceCount} {resourceCount === 1 ? "resource" : "resources"}
@@ -74,8 +74,12 @@ export function ChannelCard({ channel }: { channel: ChannelWithVideos }) {
 
           <div className="mt-4 flex-1" />
 
-          <Link href={`/channel/${channel.slug}`} className="brut-btn w-full bg-sun py-3 text-base">
-            Open
+          <Link
+            href={`/channel/${channel.slug}`}
+            className="brut-btn w-full bg-sun py-3 text-base"
+            aria-label={`Open ${channel.name} channel`}
+          >
+            Open Channel
             <ArrowRight className="h-5 w-5 transition-transform duration-100 group-hover:translate-x-1" strokeWidth={3} aria-hidden="true" />
           </Link>
         </div>

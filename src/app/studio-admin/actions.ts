@@ -11,6 +11,8 @@ import {
   safeEqual,
 } from "@/lib/admin-auth";
 import {
+  DEFAULT_STEP1_LABEL,
+  DEFAULT_STEP2_LABEL,
   getAdminEmail,
   getAdminSecretPath,
   getMockAdminPassword,
@@ -220,9 +222,17 @@ export async function savePost(payload: VideoPayload): Promise<ActionResult> {
     if (title.length < 2) return { ok: false, error: "Add a video title (at least 2 characters)." };
     if (title.length > 100) return { ok: false, error: "Keep the title under 100 characters." };
 
-    const script = typeof payload.blog_script === "string" ? payload.blog_script.trim() : "";
-    if (!script) return { ok: false, error: "Add the blog & video script before publishing." };
-    if (script.length > 200_000) return { ok: false, error: "Script is too long." };
+    const blogContent = typeof payload.blog_content === "string" ? payload.blog_content.trim() : "";
+    if (!blogContent) return { ok: false, error: "Write the blog post content before publishing." };
+    if (blogContent.length > 200_000) return { ok: false, error: "Blog post is too long." };
+
+    const excerpt = cleanString(payload.excerpt, 320);
+    if (excerpt.length > 300) return { ok: false, error: "Keep the SEO excerpt under 300 characters." };
+
+    const rawThumbnail = cleanString(payload.thumbnail_url, 2000);
+    if (rawThumbnail && !isSafeAssetUrl(rawThumbnail)) {
+      return { ok: false, error: "Thumbnail URL must be a valid https:// image link (or leave it empty for the auto thumbnail)." };
+    }
 
     const parsed = parseVideoUrl(cleanString(payload.video_url, 500));
     if (parsed.embedType === "none" || parsed.error || !parsed.embedUrl) {
@@ -254,8 +264,9 @@ export async function savePost(payload: VideoPayload): Promise<ActionResult> {
       title,
       video_url: cleanString(payload.video_url, 500),
       embed_type: parsed.embedType,
-      thumbnail_url: null as string | null,
-      blog_script: script,
+      thumbnail_url: rawThumbnail || null,
+      excerpt,
+      blog_content: blogContent,
       is_published: true,
     };
 
@@ -411,8 +422,9 @@ export async function savePost(payload: VideoPayload): Promise<ActionResult> {
       title: videoFields.title,
       video_url: videoFields.video_url,
       embed_type: videoFields.embed_type,
-      thumbnail_url: null,
-      blog_script: videoFields.blog_script,
+      thumbnail_url: videoFields.thumbnail_url,
+      excerpt: videoFields.excerpt,
+      blog_content: videoFields.blog_content,
       is_published: true,
       created_at: now,
     };
@@ -494,8 +506,8 @@ export async function upsertChannel(payload: ChannelPayload): Promise<ActionResu
 
     const badge = cleanString(payload.badge, 24) || "NEW!";
     const accent = normalizeHexColor(payload.accent_color, "#FFE14D");
-    const step1 = cleanString(payload.step1_label, 40) || "STEP 1: SCRIPT";
-    const step2 = cleanString(payload.step2_label, 40) || "STEP 2: SKILL";
+    const step1 = cleanString(payload.step1_label, 40) || DEFAULT_STEP1_LABEL;
+    const step2 = cleanString(payload.step2_label, 40) || DEFAULT_STEP2_LABEL;
 
     if (isSupabaseConfigured()) {
       const supabase = await createSupabaseServerClient();
@@ -594,5 +606,72 @@ export async function upsertChannel(payload: ChannelPayload): Promise<ActionResu
     return { ok: true, slug };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Could not save the channel." };
+  }
+}
+
+/* ------------------------------ CONTACT INBOX ------------------------------ */
+
+export async function setMessageRead(id: string, isRead: boolean): Promise<ActionResult> {
+  await requireAdmin();
+  const cleanId = cleanString(id, 80);
+  if (!cleanId) return { ok: false, error: "Missing message id." };
+  try {
+    if (isSupabaseConfigured()) {
+      const supabase = await createSupabaseServerClient();
+      const res = await supabase.from("contact_messages").update({ is_read: Boolean(isRead) }).eq("id", cleanId);
+      if (res.error) return { ok: false, error: `Could not update message: ${res.error.message}` };
+    } else {
+      const db = readMockDb();
+      const target = db.messages.find((m) => m.id === cleanId);
+      if (!target) return { ok: false, error: "Message was not found." };
+      target.is_read = Boolean(isRead);
+      writeMockDb(db);
+    }
+    refreshApp();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Could not update the message." };
+  }
+}
+
+export async function markAllMessagesRead(): Promise<ActionResult> {
+  await requireAdmin();
+  try {
+    if (isSupabaseConfigured()) {
+      const supabase = await createSupabaseServerClient();
+      const res = await supabase.from("contact_messages").update({ is_read: true }).eq("is_read", false);
+      if (res.error) return { ok: false, error: `Could not update messages: ${res.error.message}` };
+    } else {
+      const db = readMockDb();
+      for (const message of db.messages) message.is_read = true;
+      writeMockDb(db);
+    }
+    refreshApp();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Could not update messages." };
+  }
+}
+
+export async function deleteMessage(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  const cleanId = cleanString(id, 80);
+  if (!cleanId) return { ok: false, error: "Missing message id." };
+  try {
+    if (isSupabaseConfigured()) {
+      const supabase = await createSupabaseServerClient();
+      const res = await supabase.from("contact_messages").delete().eq("id", cleanId);
+      if (res.error) return { ok: false, error: `Could not delete message: ${res.error.message}` };
+    } else {
+      const db = readMockDb();
+      const exists = db.messages.some((m) => m.id === cleanId);
+      if (!exists) return { ok: false, error: "Message was not found." };
+      db.messages = db.messages.filter((m) => m.id !== cleanId);
+      writeMockDb(db);
+    }
+    refreshApp();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Could not delete the message." };
   }
 }

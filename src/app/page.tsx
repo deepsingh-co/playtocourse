@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { HomeExplorer } from "@/components/HomeExplorer";
-import { getAllChannelsWithVideos } from "@/lib/data";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_BRAND_LINE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/config";
+import { getAllChannelsWithVideos, getAllPublishedPosts, toBlogCardData } from "@/lib/data";
+import { websiteJsonLd } from "@/lib/seo";
 import type { Platform } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Play To Code — Creator Scripts & Dynamic Skills Hub",
-  description:
-    "Browse Instagram and YouTube creator channels. Open any video to get the full script, prompts, PDFs, links and downloadable skills in one place.",
+  title: {
+    absolute: `${SITE_NAME} — ${SITE_BRAND_LINE}`,
+  },
+  description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
 };
 
@@ -23,7 +27,13 @@ export default async function HomePage({
   const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
   const query = typeof rawQuery === "string" ? rawQuery.slice(0, 120) : "";
 
-  const channels = await getAllChannelsWithVideos();
+  const [channels, posts] = await Promise.all([getAllChannelsWithVideos(), getAllPublishedPosts()]);
+  const latestPosts = posts.slice(0, 3).map(toBlogCardData);
 
-  return <HomeExplorer channels={channels} initialTab={tab} initialQuery={query} />;
+  return (
+    <>
+      <JsonLd data={websiteJsonLd()} />
+      <HomeExplorer channels={channels} latestPosts={latestPosts} initialTab={tab} initialQuery={query} />
+    </>
+  );
 }

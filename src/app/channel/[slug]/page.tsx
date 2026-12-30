@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Sparkles, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpenText, Sparkles, Star } from "lucide-react";
 import { ChannelAvatar } from "@/components/ChannelAvatar";
+import { JsonLd } from "@/components/JsonLd";
 import { PlatformIcon, PlatformPill, VerifiedSeal } from "@/components/PlatformBadges";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Sticker } from "@/components/Sticker";
 import { VideoCard } from "@/components/VideoCard";
-import { getAllChannelsWithVideos, getChannelBySlug } from "@/lib/data";
+import { SITE_NAME, getSiteUrl } from "@/lib/config";
+import { getChannelBySlug } from "@/lib/data";
+import { channelJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -18,62 +21,82 @@ interface ChannelPageProps {
 export async function generateMetadata({ params }: ChannelPageProps): Promise<Metadata> {
   const { slug } = await params;
   const channel = await getChannelBySlug(slug);
-  if (!channel) return { title: "Channel not found" };
+  if (!channel) return { title: "Channel not found", robots: { index: false, follow: true } };
+  const platformName = channel.platform === "insta" ? "Instagram" : "YouTube";
+  const count = channel.videos.length;
+  const description = `${channel.bio} Explore ${count} ${count === 1 ? "guide" : "guides"} from ${channel.name} (${channel.handle}) on ${platformName} — blog breakdowns with prompts, PDFs, links, images and downloadable skills.`.slice(
+    0,
+    300,
+  );
+  const canonical = `/channel/${channel.slug}`;
   return {
-    title: `${channel.name} (${channel.handle}) — Scripts & Skills`,
-    description: channel.bio,
-    alternates: { canonical: `/channel/${channel.slug}` },
+    title: `${channel.name} (${channel.handle}) — Guides & Resources`,
+    description,
+    alternates: { canonical },
     openGraph: {
-      title: `${channel.name} (${channel.handle}) · Play To Code`,
-      description: channel.bio,
-      url: `/channel/${channel.slug}`,
       type: "profile",
+      title: `${channel.name} (${channel.handle}) | ${SITE_NAME}`,
+      description,
+      url: canonical,
+      siteName: SITE_NAME,
+      images: [{ url: channel.avatar_url || "/og.png", alt: `${channel.name} on ${SITE_NAME}` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${channel.name} (${channel.handle}) | ${SITE_NAME}`,
+      description,
+      images: [channel.avatar_url || "/og.png"],
     },
   };
 }
 
 export default async function ChannelPage({ params }: ChannelPageProps) {
   const { slug } = await params;
-  const [channel, allChannels] = await Promise.all([getChannelBySlug(slug), getAllChannelsWithVideos()]);
+  const channel = await getChannelBySlug(slug);
   if (!channel) notFound();
 
-  const instaCount = allChannels.filter((c) => c.platform === "insta").length;
-  const youtubeCount = allChannels.filter((c) => c.platform === "youtube").length;
   const videoCount = channel.videos.length;
   const resourceCount = channel.videos.reduce((sum, video) => sum + video.resources.length, 0);
   const platformName = channel.platform === "insta" ? "Instagram" : "YouTube";
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader activeTab={channel.platform} instaCount={instaCount} youtubeCount={youtubeCount} />
+      <JsonLd data={channelJsonLd(channel, channel.videos)} />
+      <SiteHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-6 pt-5 sm:px-6 sm:pt-7">
-        {/* Page 3 top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href={`/?tab=${channel.platform}`} className="brut-btn brut-btn-sm bg-sun">
-            <ArrowLeft className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-            Back to Channels
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-6 pt-5 sm:px-6 sm:pt-7">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-wide">
+          <Link href="/" className="brut-pill bg-paper transition-colors hover:bg-sun">
+            Home
           </Link>
-          <span className="brut-pill order-last w-full justify-center border-brut border-ink bg-sky px-4 py-2 text-xs shadow-brut-sm sm:order-none sm:w-auto">
-            Channel Detail · {channel.handle}
+          <span aria-hidden="true" className="text-ink/40">
+            /
           </span>
-          <a href={channel.profile_url} target="_blank" rel="noopener noreferrer" className="brut-btn brut-btn-sm bg-coral">
-            Visit {channel.handle}
-            <ArrowUpRight className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-          </a>
-        </div>
+          <Link
+            href={`/?tab=${channel.platform}`}
+            className="brut-pill bg-paper transition-colors hover:bg-sun"
+          >
+            {platformName} channels
+          </Link>
+          <span aria-hidden="true" className="text-ink/40">
+            /
+          </span>
+          <span className="brut-pill bg-sky" aria-current="page">
+            {channel.handle}
+          </span>
+        </nav>
 
         {/* Channel Hero Banner */}
-        <section className="brut-card-lg relative mt-6 overflow-hidden" aria-labelledby="channel-name">
+        <section className="brut-card-lg relative mt-4 overflow-hidden" aria-labelledby="channel-name">
           <div
             className="flex items-center justify-between gap-2 border-b-brut border-ink px-4 py-2.5 sm:px-5"
             style={{ backgroundColor: channel.accent_color }}
           >
-            <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wide sm:text-xs">
-              <PlatformIcon platform={channel.platform} className="h-4 w-4" />
-              Channel Profile · {channel.handle}
+            <p className="flex min-w-0 items-center gap-2 text-[11px] font-black uppercase tracking-wide sm:text-xs">
+              <PlatformIcon platform={channel.platform} className="h-4 w-4 shrink-0" />
+              <span className="truncate">Channel Profile · {channel.handle}</span>
             </p>
-            <span className="flex items-center gap-1.5 font-mono-code text-[10px] font-bold uppercase tracking-widest text-ink/60">
+            <span className="flex shrink-0 items-center gap-1.5 font-mono-code text-[10px] font-bold uppercase tracking-widest text-ink/60">
               <span className="window-dot bg-paper" />
               <span className="window-dot bg-paper" />
               <span className="window-dot bg-paper" />
@@ -111,18 +134,35 @@ export default async function ChannelPage({ params }: ChannelPageProps) {
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                   <span className="inline-flex items-center gap-1.5 rounded-xl border-brut border-ink bg-sun px-3 py-1.5 text-xs font-black uppercase leading-none shadow-brut-sm sm:text-sm">
                     <Star className="h-4 w-4 fill-ink" strokeWidth={2.4} aria-hidden="true" />
-                    {videoCount} {videoCount === 1 ? "Video" : "Videos"} · {resourceCount} Resource {resourceCount === 1 ? "Pack" : "Packs"}
+                    {videoCount} {videoCount === 1 ? "Guide" : "Guides"} · {resourceCount} Resource
+                    {resourceCount === 1 ? "" : "s"}
                   </span>
                   <span className="brut-pill bg-lime">
                     <Sparkles className="h-3 w-3" strokeWidth={2.8} aria-hidden="true" />
-                    Step 1: Script · Step 2: Skill
+                    {channel.step1_label || "STEP 1: BLOG"} · {channel.step2_label || "STEP 2: RESOURCES"}
                   </span>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                  <a
+                    href={channel.profile_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="brut-btn brut-btn-sm bg-coral"
+                  >
+                    Visit {channel.handle} on {platformName}
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                  </a>
+                  <Link href={`/?tab=${channel.platform}`} className="brut-btn brut-btn-sm bg-paper">
+                    <ArrowLeft className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                    All {platformName} channels
+                  </Link>
                 </div>
               </div>
 
               <div className="hidden shrink-0 items-center gap-2 self-center xl:flex">
                 <Sticker color="#FFE14D" rotate={-6}>
-                  Top Creator
+                  {channel.handle}
                 </Sticker>
                 <Sticker color="#B8F836" rotate={5}>
                   {channel.badge || "ACTIVE"}
@@ -132,13 +172,13 @@ export default async function ChannelPage({ params }: ChannelPageProps) {
           </div>
         </section>
 
-        {/* Videos & resources */}
-        <section className="mt-9" aria-labelledby="videos-heading">
+        {/* Guides & resources */}
+        <section className="mt-9" aria-labelledby="guides-heading">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 id="videos-heading" className="text-xl font-black uppercase tracking-tight sm:text-2xl">
-              Videos &amp; Resources ({videoCount})
+            <h2 id="guides-heading" className="text-xl font-black uppercase tracking-tight sm:text-2xl">
+              Guides &amp; Resources ({videoCount})
             </h2>
-            <span className="brut-pill bg-paper">Recent uploads</span>
+            <span className="brut-pill bg-paper">Newest first</span>
           </div>
 
           {videoCount > 0 ? (
@@ -149,17 +189,30 @@ export default async function ChannelPage({ params }: ChannelPageProps) {
             </div>
           ) : (
             <div className="brut-card mt-5 px-5 py-12 text-center">
-              <p className="text-xl font-black uppercase">No videos published yet</p>
+              <span className="mx-auto flex h-14 w-14 rotate-[-4deg] items-center justify-center rounded-2xl border-brut border-ink bg-sky shadow-brut">
+                <BookOpenText className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
+              </span>
+              <p className="mt-4 text-xl font-black uppercase">No guides published yet</p>
               <p className="mx-auto mt-2 max-w-md text-sm font-medium text-ink/65">
-                {channel.name} has not published any scripts or resources on Play To Code yet. Check back soon.
+                {channel.name} does not have any blog guides or resources on {SITE_NAME} yet. Check back soon — or explore
+                other creators in the meantime.
               </p>
-              <Link href={`/?tab=${channel.platform}`} className="brut-btn mt-5 bg-sun px-5 py-2.5">
-                <ArrowLeft className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-                Browse other channels
-              </Link>
+              <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
+                <Link href={`/?tab=${channel.platform}`} className="brut-btn bg-sun px-5 py-2.5">
+                  <ArrowLeft className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                  Browse other channels
+                </Link>
+                <Link href="/blog" className="brut-btn bg-paper px-5 py-2.5">
+                  Read the blog
+                </Link>
+              </div>
             </div>
           )}
         </section>
+
+        <p className="mt-8 font-mono-code text-[10px] font-bold uppercase tracking-[0.14em] text-ink/40">
+          {SITE_NAME} · {getSiteUrl().replace(/^https?:\/\//, "")}/channel/{channel.slug}
+        </p>
       </main>
 
       <SiteFooter />

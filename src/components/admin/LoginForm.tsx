@@ -52,7 +52,7 @@ export function LoginForm({
               </span>
               <div className="min-w-0">
                 <p className="font-mono-code text-[10px] font-bold uppercase tracking-[0.16em] text-ink/60">
-                  Play To Code · Admin
+                  Play To Course · Admin
                 </p>
                 <h1 className="mt-1 text-3xl font-black uppercase leading-none tracking-[-0.04em]">Unlock Studio</h1>
               </div>
