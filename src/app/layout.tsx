@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: [
-    "Play To Code",
+    "Play To Course",
     "creator scripts",
     "coding reels scripts",
     "YouTube tutorial scripts",

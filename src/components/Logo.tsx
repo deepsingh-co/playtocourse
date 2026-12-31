@@ -16,7 +16,7 @@ export function Logo({
   return (
     <Link
       href={href}
-      aria-label={admin ? "Play To Code Admin — dashboard" : "Play To Code — home"}
+      aria-label={admin ? "Play To Course Admin — dashboard" : "Play To Course — home"}
       className={cn("group inline-flex shrink-0 items-center gap-2.5", className)}
     >
       <span className="relative flex h-10 w-11 rotate-[-5deg] items-center justify-center rounded-xl border-brut border-ink bg-lime shadow-brut-sm transition-transform duration-100 group-hover:-translate-y-0.5">
@@ -34,7 +34,7 @@ export function Logo({
             compact ? "text-lg sm:text-xl" : "text-[22px] sm:text-[26px]",
           )}
         >
-          Play To Code
+          Play To Course
         </span>
         {admin ? (
           <span className="brut-pill hidden rotate-[-3deg] bg-ink px-1.5 py-0.5 text-[8px] text-paper min-[380px]:inline-flex">

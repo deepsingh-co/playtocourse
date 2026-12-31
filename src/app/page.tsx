@@ -6,7 +6,7 @@ import type { Platform } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Play To Code — Creator Scripts & Dynamic Skills Hub",
+  title: "Play To Course — Creator Scripts & Dynamic Skills Hub",
   description:
     "Browse Instagram and YouTube creator channels. Open any video to get the full script, prompts, PDFs, links and downloadable skills in one place.",
   alternates: { canonical: "/" },

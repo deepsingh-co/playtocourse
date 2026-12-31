@@ -14,7 +14,7 @@ export default function NotFound() {
             <span className="window-dot bg-coral" />
             <span className="window-dot bg-sun" />
             <span className="window-dot bg-sky" />
-            <span className="ml-2 text-[11px] font-black uppercase tracking-wider">Play To Code · 404</span>
+            <span className="ml-2 text-[11px] font-black uppercase tracking-wider">Play To Course · 404</span>
           </div>
 
           <div className="mx-auto mb-5 flex h-20 w-20 rotate-[-4deg] items-center justify-center rounded-2xl border-brut border-ink bg-lime shadow-brut">

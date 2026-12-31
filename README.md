@@ -1,4 +1,4 @@
-# Play To Code — Creator Scripts & Dynamic Skills Hub
+# Play To Course — Creator Scripts & Dynamic Skills Hub
 
 Neo-brutalist pop-color hub that turns Instagram & YouTube creator videos into **scripts, prompts, PDFs, links, images and downloadable `.md` skills**. Visitors never log in; every resource click is counted; everything is managed from a secret, server-protected admin console.
 
@@ -24,8 +24,8 @@ Preview-mode admin credentials (only on a local machine, when `NEXT_PUBLIC_SUPAB
 
 | Field    | Value                 |
 | -------- | --------------------- |
-| Email    | `admin@playtocode.studio` |
-| Password | `PlayToCode#2027`     |
+| Email    | `admin@playtocourse.studio` |
+| Password | `PlayToCourse#2027`     |
 
 You can override both with `ADMIN_EMAIL` and `ADMIN_MOCK_PASSWORD`. Preview-mode edits are stored in `.data/mock-db.json` and uploads in `.data/uploads/` (delete `.data/` to reset to seed data).
 

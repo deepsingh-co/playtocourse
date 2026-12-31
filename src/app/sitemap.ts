@@ -11,6 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: "daily", priority: 1 },
     { url: `${base}/?tab=youtube`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${base}/youtube-downloader`, changeFrequency: "weekly", priority: 0.95 },
+    { url: `${base}/insta-downloader`, changeFrequency: "weekly", priority: 0.95 },
   ];
 
   for (const channel of channels) {
