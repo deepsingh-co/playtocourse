@@ -98,3 +98,19 @@ export interface ActionResult {
   error?: string;
   slug?: string;
 }
+
+export interface ChannelSyncItem {
+  channelId: string;
+  handle: string;
+  platform: Platform;
+  ok: boolean;
+  rateLimited?: boolean;
+  updatedFields: string[];
+  message: string;
+}
+
+export interface SyncProfilesResult {
+  ok: boolean;
+  results: ChannelSyncItem[];
+  error?: string;
+}

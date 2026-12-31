@@ -7,6 +7,7 @@ export interface ParsedVideoUrl {
   embedUrl: string | null;
   thumbnailUrl: string | null;
   canonicalUrl: string | null;
+  isShort: boolean;
   error: string | null;
 }
 
@@ -17,6 +18,7 @@ const EMPTY: ParsedVideoUrl = {
   embedUrl: null,
   thumbnailUrl: null,
   canonicalUrl: null,
+  isShort: false,
   error: null,
 };
 
@@ -38,13 +40,17 @@ function parseYouTube(url: URL): ParsedVideoUrl | null {
   if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") return null;
 
   let id: string | null = null;
+  let isShort = false;
   if (host === "youtu.be") {
     id = url.pathname.split("/").filter(Boolean)[0] ?? null;
   } else if (url.searchParams.get("v")) {
     id = url.searchParams.get("v");
   } else {
     const parts = url.pathname.split("/").filter(Boolean);
-    if (["shorts", "embed", "live", "v"].includes(parts[0] ?? "")) id = parts[1] ?? null;
+    if (["shorts", "embed", "live", "v"].includes(parts[0] ?? "")) {
+      id = parts[1] ?? null;
+      isShort = parts[0] === "shorts";
+    }
   }
 
   if (!id || !/^[A-Za-z0-9_-]{6,20}$/.test(id)) {
@@ -57,7 +63,8 @@ function parseYouTube(url: URL): ParsedVideoUrl | null {
     shortcode: null,
     embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1`,
     thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
-    canonicalUrl: `https://www.youtube.com/watch?v=${id}`,
+    canonicalUrl: isShort ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`,
+    isShort,
     error: null,
   };
 }
@@ -80,6 +87,7 @@ function parseInstagram(url: URL): ParsedVideoUrl | null {
     embedUrl: `https://www.instagram.com/${embedKind}/${shortcode}/embed`,
     thumbnailUrl: null,
     canonicalUrl: `https://www.instagram.com/${embedKind}/${shortcode}/`,
+    isShort: embedKind === "reel",
     error: null,
   };
 }

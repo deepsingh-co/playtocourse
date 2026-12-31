@@ -1,12 +1,12 @@
-export const SITE_NAME = "Play To Code";
+export const SITE_NAME = "Play To Course";
 export const SITE_BRAND_LINE = "Creator Scripts & Dynamic Skills Hub";
 export const SITE_TAGLINE = "Turn creator videos into executable skills.";
 export const SITE_DESCRIPTION =
-  "Play To Code turns creator videos into scripts, prompts, docs, PDFs and downloadable skills you can use right away. Browse Instagram and YouTube channels, open a video and grab every resource.";
-export const DEFAULT_SITE_URL = "https://playtocourse.app";
-export const DEFAULT_ADMIN_SECRET_PATH = "/studio-ptc-9x4k";
-export const DEFAULT_ADMIN_EMAIL = "admin@playtocode.studio";
-export const DEFAULT_MOCK_PASSWORD = "PlayToCode#2027";
+  "Play To Course turns creator videos into scripts, prompts, docs, PDFs and downloadable skills you can use right away. Browse Instagram and YouTube channels, open a video and grab every resource.";
+export const DEFAULT_SITE_URL = "https://playtocourse.link.app";
+export const DEFAULT_ADMIN_SECRET_PATH = "/ptc-owner-vault-x9k2";
+export const DEFAULT_ADMIN_EMAIL = "admin@playtocourse.studio";
+export const DEFAULT_MOCK_PASSWORD = "PlayToCourse#2027";
 
 export function getSiteUrl(): string {
   const raw = (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).trim();
@@ -28,7 +28,11 @@ export function getSupabaseEnv(): { url: string; anonKey: string } {
   return { url, anonKey };
 }
 
-/** Secret admin mount path, e.g. /studio-ptc-9x4k (normalised: leading slash, no trailing slash). */
+export function getSupabaseServiceRoleKey(): string {
+  return (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+}
+
+/** Secret admin mount path, e.g. /ptc-owner-vault-x9k2 (leading slash, no trailing slash). */
 export function getAdminSecretPath(): string {
   const raw = (process.env.ADMIN_SECRET_PATH || DEFAULT_ADMIN_SECRET_PATH).trim();
   const cleaned = raw.replace(/^\/+|\/+$/g, "");
@@ -36,8 +40,16 @@ export function getAdminSecretPath(): string {
   return `/${cleaned}`;
 }
 
+/**
+ * Returns the single whitelisted owner email (lowercased).
+ * In Supabase mode, fails CLOSED (returns "") if ADMIN_EMAIL is missing from env.
+ * In local non-Supabase preview mode, falls back to DEFAULT_ADMIN_EMAIL.
+ */
 export function getAdminEmail(): string {
-  return (process.env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL).trim().toLowerCase();
+  const configured = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  if (configured) return configured;
+  if (isSupabaseConfigured()) return "";
+  return DEFAULT_ADMIN_EMAIL.toLowerCase();
 }
 
 export function getMockAdminPassword(): string {
@@ -45,12 +57,38 @@ export function getMockAdminPassword(): string {
 }
 
 /**
- * The file-backed preview admin (demo credentials, no Supabase) is for local
- * development only. Deployed builds (VERCEL=1) keep the admin locked until
- * Supabase auth env vars are configured, unless ADMIN_ALLOW_MOCK=1 is set on a
- * private staging deployment.
+ * The file-backed preview admin (no Supabase) is for local development only.
+ * Deployed builds (VERCEL=1) keep admin locked until Supabase auth env vars
+ * and ADMIN_EMAIL are configured, unless ADMIN_ALLOW_MOCK=1 is explicitly set.
  */
 export function isMockAdminAllowed(): boolean {
   if (process.env.ADMIN_ALLOW_MOCK?.trim() === "1") return true;
   return !process.env.VERCEL;
+}
+
+export function getExtractorEnv(): {
+  extractorApiUrl: string;
+  extractorApiKey: string;
+  cobaltApiUrl: string;
+  cobaltApiKey: string;
+  rapidApiKey: string;
+  rapidApiHost: string;
+  ytDlpPath: string;
+  signingSecret: string;
+} {
+  return {
+    extractorApiUrl: (process.env.EXTRACTOR_API_URL || "").trim().replace(/\/+$/, ""),
+    extractorApiKey: (process.env.EXTRACTOR_API_KEY || "").trim(),
+    cobaltApiUrl: (process.env.COBALT_API_URL || "").trim().replace(/\/+$/, ""),
+    cobaltApiKey: (process.env.COBALT_API_KEY || "").trim(),
+    rapidApiKey: (process.env.RAPIDAPI_KEY || "").trim(),
+    rapidApiHost: (process.env.RAPIDAPI_HOST || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, ""),
+    ytDlpPath: (process.env.YTDLP_PATH || "yt-dlp").trim() || "yt-dlp",
+    signingSecret: (
+      process.env.DOWNLOADER_SIGNING_SECRET ||
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.ADMIN_SECRET_PATH ||
+      "ptc-downloader-local-v1"
+    ).trim(),
+  };
 }

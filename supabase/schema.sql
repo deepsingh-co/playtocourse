@@ -1,7 +1,7 @@
 -- ============================================================================
--- Play To Code — Supabase schema
--- Run this whole file once in: Supabase Dashboard → SQL Editor → New query
--- Safe to re-run (idempotent policies / functions / bucket).
+-- Play To Course — Supabase schema & strict RLS policies
+-- Run this whole file once in: Supabase Dashboard -> SQL Editor -> New query
+-- Safe to re-run (idempotent tables, indexes, functions, policies, buckets).
 -- ============================================================================
 
 create extension if not exists pgcrypto;
@@ -42,6 +42,7 @@ create table if not exists public.videos (
 
 create index if not exists videos_channel_id_idx on public.videos (channel_id);
 create index if not exists videos_published_created_idx on public.videos (is_published, created_at desc);
+create index if not exists videos_video_url_idx on public.videos (video_url);
 
 create table if not exists public.resources (
   id            uuid primary key default gen_random_uuid(),
@@ -58,8 +59,9 @@ create table if not exists public.resources (
 
 create index if not exists resources_video_id_idx on public.resources (video_id, display_order);
 
--- Allow-list of admin emails. The app ALSO checks ADMIN_EMAIL on the server;
--- this table is the database-side gate (used by public.is_admin()).
+-- Single-owner allow-list table used by public.is_admin().
+-- Insert your ADMIN_EMAIL row in section 7 below. The Next.js server ALSO
+-- enforces session.user.email === process.env.ADMIN_EMAIL on every admin route.
 create table if not exists public.admin_users (
   email      text primary key,
   created_at timestamptz not null default now()
@@ -69,7 +71,10 @@ create table if not exists public.admin_users (
 -- 2. Helper functions (SECURITY DEFINER, hardened search_path)
 -- ----------------------------------------------------------------------------
 
--- True when the signed-in JWT's email is present in public.admin_users.
+-- True ONLY when the authenticated JWT's email matches a row in public.admin_users.
+-- Note: If you prefer a literal email check inside SQL instead of admin_users,
+-- replace the body with:
+--   select lower(coalesce(auth.jwt() ->> 'email', '')) = lower('<ADMIN_EMAIL>');
 create or replace function public.is_admin()
 returns boolean
 language sql
@@ -87,8 +92,7 @@ $$;
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to authenticated;
 
--- Used by the public read policy on resources so visitors only ever see
--- resources that belong to a published video.
+-- Public helper so visitors can only read resources belonging to published videos.
 create or replace function public.is_video_published(p_video_id uuid)
 returns boolean
 language sql
@@ -106,7 +110,7 @@ revoke all on function public.is_video_published(uuid) from public;
 grant execute on function public.is_video_published(uuid) to anon, authenticated;
 
 -- ----------------------------------------------------------------------------
--- 3. Row Level Security
+-- 3. Row Level Security (RLS)
 -- ----------------------------------------------------------------------------
 
 alter table public.channels    enable row level security;
@@ -114,7 +118,7 @@ alter table public.videos      enable row level security;
 alter table public.resources   enable row level security;
 alter table public.admin_users enable row level security;
 
--- channels: public read, admin-only writes
+-- channels: anon/public SELECT only; owner INSERT/UPDATE/DELETE
 drop policy if exists "channels_public_read" on public.channels;
 create policy "channels_public_read"
   on public.channels for select
@@ -122,13 +126,24 @@ create policy "channels_public_read"
   using (true);
 
 drop policy if exists "channels_admin_write" on public.channels;
-create policy "channels_admin_write"
-  on public.channels for all
+drop policy if exists "channels_admin_insert" on public.channels;
+drop policy if exists "channels_admin_update" on public.channels;
+drop policy if exists "channels_admin_delete" on public.channels;
+create policy "channels_admin_insert"
+  on public.channels for insert
+  to authenticated
+  with check (public.is_admin());
+create policy "channels_admin_update"
+  on public.channels for update
   to authenticated
   using (public.is_admin())
   with check (public.is_admin());
+create policy "channels_admin_delete"
+  on public.channels for delete
+  to authenticated
+  using (public.is_admin());
 
--- videos: public sees published rows only, admins can do everything
+-- videos: anon/public SELECT published rows only; owner full access
 drop policy if exists "videos_public_read_published" on public.videos;
 create policy "videos_public_read_published"
   on public.videos for select
@@ -136,13 +151,29 @@ create policy "videos_public_read_published"
   using (is_published = true);
 
 drop policy if exists "videos_admin_all" on public.videos;
-create policy "videos_admin_all"
-  on public.videos for all
+drop policy if exists "videos_admin_select" on public.videos;
+drop policy if exists "videos_admin_insert" on public.videos;
+drop policy if exists "videos_admin_update" on public.videos;
+drop policy if exists "videos_admin_delete" on public.videos;
+create policy "videos_admin_select"
+  on public.videos for select
+  to authenticated
+  using (public.is_admin());
+create policy "videos_admin_insert"
+  on public.videos for insert
+  to authenticated
+  with check (public.is_admin());
+create policy "videos_admin_update"
+  on public.videos for update
   to authenticated
   using (public.is_admin())
   with check (public.is_admin());
+create policy "videos_admin_delete"
+  on public.videos for delete
+  to authenticated
+  using (public.is_admin());
 
--- resources: public sees resources of published videos only, admins manage all
+-- resources: anon/public SELECT on resources of published videos; owner full access
 drop policy if exists "resources_public_read_published" on public.resources;
 create policy "resources_public_read_published"
   on public.resources for select
@@ -150,14 +181,30 @@ create policy "resources_public_read_published"
   using (public.is_video_published(video_id));
 
 drop policy if exists "resources_admin_all" on public.resources;
-create policy "resources_admin_all"
-  on public.resources for all
+drop policy if exists "resources_admin_select" on public.resources;
+drop policy if exists "resources_admin_insert" on public.resources;
+drop policy if exists "resources_admin_update" on public.resources;
+drop policy if exists "resources_admin_delete" on public.resources;
+create policy "resources_admin_select"
+  on public.resources for select
+  to authenticated
+  using (public.is_admin());
+create policy "resources_admin_insert"
+  on public.resources for insert
+  to authenticated
+  with check (public.is_admin());
+create policy "resources_admin_update"
+  on public.resources for update
   to authenticated
   using (public.is_admin())
   with check (public.is_admin());
+create policy "resources_admin_delete"
+  on public.resources for delete
+  to authenticated
+  using (public.is_admin());
 
--- admin_users: a signed-in user may only check their OWN allow-list row;
--- nobody can list admins or write to the table through the API.
+-- admin_users: authenticated users can only check their OWN row;
+-- nobody can enumerate or mutate admin_users via the API.
 drop policy if exists "admin_users_self_read" on public.admin_users;
 create policy "admin_users_self_read"
   on public.admin_users for select
@@ -165,7 +212,7 @@ create policy "admin_users_self_read"
   using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 
 -- ----------------------------------------------------------------------------
--- 4. Table privileges (defence in depth on top of RLS)
+-- 4. Table privileges (defense in depth on top of RLS)
 -- ----------------------------------------------------------------------------
 
 revoke all on table public.channels, public.videos, public.resources, public.admin_users from anon;
@@ -177,8 +224,7 @@ grant insert, update, delete on table public.channels, public.videos, public.res
 
 -- ----------------------------------------------------------------------------
 -- 5. Public click-tracking RPC
---    increment_resource_click(resource_id uuid) — the ONLY write a visitor can cause.
---    Increments click_count for resources that belong to a published video.
+--    increment_resource_click(resource_id uuid) — the ONLY anonymous write allowed.
 -- ----------------------------------------------------------------------------
 
 create or replace function public.increment_resource_click(resource_id uuid)
@@ -200,11 +246,12 @@ revoke all on function public.increment_resource_click(uuid) from public;
 grant execute on function public.increment_resource_click(uuid) to anon, authenticated;
 
 -- ----------------------------------------------------------------------------
--- 6. Storage bucket: ptc-resources (public read, admin-only writes)
+-- 6. Storage bucket: ptc-resources (PDFs, images, .md/.skill/.zip skill files)
+--    Public read, strictly admin-only insert/update/delete.
 -- ----------------------------------------------------------------------------
 
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('ptc-resources', 'ptc-resources', true, 15728640)
+values ('ptc-resources', 'ptc-resources', true, 26214400)
 on conflict (id) do update
   set public = excluded.public,
       file_size_limit = excluded.file_size_limit;
@@ -235,17 +282,53 @@ create policy "ptc_resources_admin_delete"
   using (bucket_id = 'ptc-resources' and public.is_admin());
 
 -- ----------------------------------------------------------------------------
--- 7. Admin bootstrap (MANUAL — do this once)
+-- 6b. Storage bucket: ptc-avatars (real creator profile pictures)
+--     Public read, strictly admin-only insert/update/delete.
 -- ----------------------------------------------------------------------------
--- 1) Supabase Dashboard → Authentication → Users → Add user
---    Enter the SAME email you will put in ADMIN_EMAIL, set a strong password.
---    (Recommended: disable public sign-ups in Authentication → Providers → Email.)
--- 2) Allow-list that email for database writes:
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('ptc-avatars', 'ptc-avatars', true, 5242880)
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit;
+
+drop policy if exists "ptc_avatars_public_read" on storage.objects;
+create policy "ptc_avatars_public_read"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'ptc-avatars');
+
+drop policy if exists "ptc_avatars_admin_insert" on storage.objects;
+create policy "ptc_avatars_admin_insert"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'ptc-avatars' and public.is_admin());
+
+drop policy if exists "ptc_avatars_admin_update" on storage.objects;
+create policy "ptc_avatars_admin_update"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'ptc-avatars' and public.is_admin())
+  with check (bucket_id = 'ptc-avatars' and public.is_admin());
+
+drop policy if exists "ptc_avatars_admin_delete" on storage.objects;
+create policy "ptc_avatars_admin_delete"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'ptc-avatars' and public.is_admin());
+
+-- ----------------------------------------------------------------------------
+-- 7. Single-Owner Admin Bootstrap (MANUAL — run once after creating Auth user)
+-- ----------------------------------------------------------------------------
+-- 1) Supabase Dashboard -> Authentication -> Users -> Add user
+--    Create ONE user with your exact ADMIN_EMAIL and a strong password.
+-- 2) Authentication -> Providers -> Email: disable "Allow new users to sign up".
+-- 3) Allow-list that exact email for RLS writes:
 --
 --    insert into public.admin_users (email)
 --    values ('YOUR_ADMIN_EMAIL_HERE')
 --    on conflict (email) do nothing;
 --
--- The app will refuse admin login unless the account email equals ADMIN_EMAIL
--- AND exists in public.admin_users.
+-- 4) Optional (Recommended): Log into /<ADMIN_SECRET_PATH>/security and enroll
+--    your Authenticator app (TOTP 2FA via Supabase MFA).
 -- ----------------------------------------------------------------------------

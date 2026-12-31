@@ -23,13 +23,13 @@ export function seedMockDb(): MockDb {
  */
 export function getMockDbPath(): string {
   if (process.env.MOCK_DB_PATH?.trim()) return process.env.MOCK_DB_PATH.trim();
-  if (process.env.VERCEL) return "/tmp/play-to-code-mock-db.json";
+  if (process.env.VERCEL) return "/tmp/play-to-course-mock-db.json";
   return path.join(process.cwd(), ".data", "mock-db.json");
 }
 
 export function getMockUploadsDir(): string {
   if (process.env.MOCK_UPLOADS_DIR?.trim()) return process.env.MOCK_UPLOADS_DIR.trim();
-  if (process.env.VERCEL) return "/tmp/play-to-code-mock-uploads";
+  if (process.env.VERCEL) return "/tmp/play-to-course-mock-uploads";
   return path.join(process.cwd(), ".data", "uploads");
 }
 
