@@ -11,7 +11,7 @@ export function ChannelCard({ channel }: { channel: ChannelWithVideos }) {
 
   return (
     <div className="relative h-full">
-      <Sticker color="#FFE14D" rotate={6} className="absolute -top-5 right-4 z-20 min-h-[42px] px-5 text-[9px] sm:text-[10px]">
+      <Sticker color="#FFE14D" rotate={6} className="pointer-events-none absolute -top-5 right-4 z-20 min-h-[42px] px-5 text-[9px] sm:text-[10px]">
         {channel.badge || "NEW!"}
       </Sticker>
 
@@ -47,11 +47,26 @@ export function ChannelCard({ channel }: { channel: ChannelWithVideos }) {
                 <h2 className="text-xl font-black leading-tight tracking-[-0.03em] sm:text-2xl">{channel.name}</h2>
                 <VerifiedSeal />
               </div>
-              <p className="font-mono-code text-xs font-bold text-ink/65">{channel.handle}</p>
+              <a
+                href={channel.profile_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block font-mono-code text-xs font-bold text-ink/65 underline-offset-2 hover:text-ink hover:underline"
+              >
+                {channel.handle}
+              </a>
             </div>
           </div>
 
-          <p className="mt-3 min-h-[2.6rem] text-sm font-medium leading-snug text-ink/85">{channel.bio}</p>
+          {channel.bio ? (
+            <p className="mt-3 min-h-[2.4rem] text-sm font-medium leading-snug text-ink/85">{channel.bio}</p>
+          ) : (
+            <p className="mt-3 min-h-[2.4rem] text-sm font-medium italic leading-snug text-ink/50">
+              {videoCount > 0
+                ? `${videoCount} published ${videoCount === 1 ? "video" : "videos"} from ${channel.handle}.`
+                : `Videos coming soon · Follow ${channel.handle} on ${channel.platform === "insta" ? "Instagram" : "YouTube"}.`}
+            </p>
+          )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-lg border-2 border-ink bg-lime px-2.5 py-1 text-[10px] font-black uppercase leading-none tracking-wide">
@@ -74,7 +89,10 @@ export function ChannelCard({ channel }: { channel: ChannelWithVideos }) {
 
           <div className="mt-4 flex-1" />
 
-          <Link href={`/channel/${channel.slug}`} className="brut-btn w-full bg-sun py-3 text-base">
+          <Link
+            href={`/channel/${channel.slug}`}
+            className="brut-btn relative z-10 w-full whitespace-nowrap bg-sun py-3 text-base"
+          >
             Open
             <ArrowRight className="h-5 w-5 transition-transform duration-100 group-hover:translate-x-1" strokeWidth={3} aria-hidden="true" />
           </Link>

@@ -1,6 +1,7 @@
 import { isSupabaseConfigured } from "@/lib/config";
 import { readMockDb } from "@/lib/mock-store";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getCachedYouTubeVideosForChannel } from "@/lib/youtubeSync";
 import type {
   Channel,
   ChannelWithVideos,
@@ -32,7 +33,16 @@ function assemble(channels: Channel[], videos: Video[], resources: Resource[]): 
   }
   return [...channels]
     .sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name))
-    .map((c) => ({ ...c, videos: videosByChannel.get(c.id) ?? [] }));
+    .map((c) => {
+      const dbVideos = videosByChannel.get(c.id) ?? [];
+      if (dbVideos.length === 0 && c.platform === "youtube") {
+        const cached = getCachedYouTubeVideosForChannel(c.id);
+        if (cached.length > 0) {
+          return { ...c, videos: cached.map((v) => ({ ...v, resources: resourcesByVideo.get(v.id) ?? [] })) };
+        }
+      }
+      return { ...c, videos: dbVideos };
+    });
 }
 
 async function supabaseData(includeUnpublished = false): Promise<{
@@ -80,7 +90,14 @@ export async function getChannelsByPlatform(platform: Platform): Promise<Channel
 
 export async function getChannelBySlug(slug: string): Promise<ChannelWithVideos | null> {
   const all = await getAllChannelsWithVideos();
-  return all.find((c) => c.slug === slug) ?? null;
+  const target = decodeURIComponent(slug || "").trim().toLowerCase();
+  const normalized = target.replace(/^@/, "").replace(/[_-]+/g, "");
+  return (
+    all.find((c) => c.slug.toLowerCase() === target) ??
+    all.find((c) => c.handle.replace(/^@/, "").toLowerCase() === target.replace(/^@/, "")) ??
+    all.find((c) => c.slug.replace(/[_-]+/g, "").toLowerCase() === normalized) ??
+    null
+  );
 }
 
 export async function getVideoBySlug(slug: string): Promise<VideoDetail | null> {
@@ -109,6 +126,7 @@ export async function getVideoByIdForAdmin(id: string): Promise<(VideoWithResour
 export interface DashboardStats {
   channels: number;
   posts: number;
+  totalResources: number;
   clicks: number;
   activeSkills: number;
   videos: (VideoWithResources & { channel: Channel })[];
@@ -118,11 +136,13 @@ export async function getDashboardData(): Promise<DashboardStats> {
   const videos = await getAllVideosForAdmin();
   const channels = new Set(videos.map((v) => v.channel.id));
   const allChannels = await getAllChannelsWithVideos({ includeUnpublished: true });
+  const totalResources = videos.reduce((sum, v) => sum + v.resources.length, 0);
   const clicks = videos.reduce((sum, v) => sum + v.resources.reduce((s, r) => s + (r.click_count || 0), 0), 0);
   const activeSkills = videos.reduce((sum, v) => sum + v.resources.filter((r) => r.type === "skill").length, 0);
   return {
     channels: Math.max(allChannels.length, channels.size),
     posts: videos.length,
+    totalResources,
     clicks,
     activeSkills,
     videos: [...videos].sort((a, b) => b.created_at.localeCompare(a.created_at)),

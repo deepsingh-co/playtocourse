@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import { trackResourceClick } from "@/app/actions";
-import { ResourceBadges } from "@/components/PlatformBadges";
 import { Sticker } from "@/components/Sticker";
 import { useToast } from "@/components/Toast";
 import { copyToClipboard, downloadFromUrl, downloadTextFile } from "@/lib/copy";
@@ -24,12 +23,21 @@ import type { Resource, ResourceType } from "@/lib/types";
 const MAIN_BUTTON =
   "group flex w-full items-center gap-3 rounded-xl border-brut border-ink p-3 text-left text-ink shadow-brut transition-all duration-100 hover:-translate-x-[1.5px] hover:-translate-y-[1.5px] hover:shadow-brut-hover active:translate-x-[2px] active:translate-y-[2px] active:shadow-brut-press disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-brut";
 
+const BAR_BUTTON =
+  "group inline-flex items-center gap-2 rounded-xl border-brut border-ink px-3.5 py-2.5 text-left text-xs font-black uppercase leading-tight tracking-wide text-ink shadow-brut-sm transition-all duration-100 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-brut active:translate-x-[1px] active:translate-y-[1px] active:shadow-brut-press disabled:cursor-not-allowed disabled:opacity-60";
+
 function ResourceIcon({ type, className }: { type: ResourceType; className?: string }) {
   if (type === "link") return <LinkIcon className={className} strokeWidth={2.6} aria-hidden="true" />;
   if (type === "pdf") return <FileText className={className} strokeWidth={2.6} aria-hidden="true" />;
   if (type === "image") return <ImageIcon className={className} strokeWidth={2.6} aria-hidden="true" />;
   if (type === "prompt") return <Copy className={className} strokeWidth={2.6} aria-hidden="true" />;
   return <Code2 className={className} strokeWidth={2.6} aria-hidden="true" />;
+}
+
+function skillActionLabel(resource: Resource): string {
+  const lower = (resource.file_name || resource.url || "").toLowerCase();
+  if (lower.endsWith(".zip")) return "GET SKILL (.ZIP)";
+  return "GET SKILL (.MD)";
 }
 
 function ResourceButtonBody({
@@ -121,7 +129,15 @@ function ModalShell({
   );
 }
 
-export function ResourceHub({ resources }: { resources: Resource[] }) {
+export function ResourceHub({
+  resources,
+  layout = "bar",
+  compact = false,
+}: {
+  resources: Resource[];
+  layout?: "stack" | "bar";
+  compact?: boolean;
+}) {
   const { toast } = useToast();
   const [promptModal, setPromptModal] = useState<Resource | null>(null);
   const [imageModal, setImageModal] = useState<Resource | null>(null);
@@ -143,7 +159,8 @@ export function ResourceHub({ resources }: { resources: Resource[] }) {
 
   async function handleSkill(resource: Resource) {
     track(resource);
-    const filename = resource.file_name || `${safeFileName(resource.label)}.skill.md`;
+    const fallbackName = `${safeFileName(resource.label)}.skill.md`;
+    const filename = resource.file_name || fallbackName;
     if (resource.url) {
       const downloaded = await downloadFromUrl(resource.url, filename);
       if (downloaded) {
@@ -190,122 +207,8 @@ export function ResourceHub({ resources }: { resources: Resource[] }) {
     }
   }
 
-  return (
-    <section id="resources" className="brut-card scroll-mt-24 overflow-hidden" aria-labelledby="resources-heading">
-      <header className="border-b-brut border-ink bg-paper px-4 py-4 sm:px-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/60">
-              Available resources for this video
-            </p>
-            <h2 id="resources-heading" className="mt-1 text-xl font-black uppercase leading-tight tracking-tight sm:text-2xl">
-              Download &amp; Get Resources
-            </h2>
-            <p className="mt-1 text-sm font-medium text-ink/70">Chunky dynamic resources ready for instant access.</p>
-          </div>
-          <Sticker color="#FFE14D" rotate={6} className="mt-2 hidden shrink-0 sm:inline-flex">
-            {ordered.length} {ordered.length === 1 ? "Asset" : "Assets"}
-          </Sticker>
-        </div>
-        {ordered.length > 0 ? <ResourceBadges resources={ordered} className="mt-3 sm:hidden" /> : null}
-      </header>
-
-      <div className="p-4 sm:p-5">
-        {ordered.length === 0 ? (
-          <div className="rounded-xl border-2 border-dashed border-ink/40 bg-white/50 px-4 py-8 text-center">
-            <p className="text-sm font-black uppercase">No resources attached yet</p>
-            <p className="mt-1 text-sm font-medium text-ink/60">
-              The creator has not attached any link, PDF, prompt, image or skill to this video.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {ordered.map((resource) => {
-              const meta = RESOURCE_META[resource.type];
-
-              if (resource.type === "link" || resource.type === "pdf") {
-                const hasUrl = Boolean(resource.url);
-                return (
-                  <div key={resource.id}>
-                    {hasUrl ? (
-                      <a
-                        href={resource.url ?? "#"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          track(resource);
-                          toast(resource.type === "pdf" ? "Opening PDF…" : "Opening link in a new tab…", "info");
-                        }}
-                        className={cn(MAIN_BUTTON, meta.bgClass)}
-                      >
-                        <ResourceButtonBody resource={resource} trailing="external" />
-                      </a>
-                    ) : (
-                      <button type="button" disabled className={cn(MAIN_BUTTON, meta.bgClass)}>
-                        <ResourceButtonBody resource={resource} trailing="external" />
-                      </button>
-                    )}
-                  </div>
-                );
-              }
-
-              if (resource.type === "prompt") {
-                return (
-                  <button
-                    key={resource.id}
-                    type="button"
-                    onClick={() => void handlePrompt(resource)}
-                    className={cn(MAIN_BUTTON, "bg-sun")}
-                  >
-                    <ResourceButtonBody resource={resource} trailing="eye" />
-                  </button>
-                );
-              }
-
-              if (resource.type === "image") {
-                return (
-                  <div key={resource.id}>
-                    <button
-                      type="button"
-                      disabled={!resource.url}
-                      onClick={() => {
-                        track(resource);
-                        setImageModal(resource);
-                      }}
-                      className={cn(MAIN_BUTTON, "bg-lav")}
-                    >
-                      <ResourceButtonBody resource={resource} trailing="eye" />
-                    </button>
-                  </div>
-                );
-              }
-
-              // Skill file: direct download + optional copy of markdown text
-              return (
-                <div key={resource.id} className="flex flex-col gap-2">
-                  <button type="button" onClick={() => void handleSkill(resource)} className={cn(MAIN_BUTTON, "bg-lime")}>
-                    <ResourceButtonBody resource={resource} trailing="eye" action="GET SKILL (.MD)" />
-                  </button>
-                  {resource.content ? (
-                    <button
-                      type="button"
-                      onClick={() => void copySkillText(resource)}
-                      className="brut-btn brut-btn-sm self-start bg-paper px-3 py-1 text-[10px]"
-                    >
-                      <Copy className="h-3 w-3" strokeWidth={2.8} aria-hidden="true" />
-                      Copy skill text
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        )}
-        <p className="mt-4 text-center text-[11px] font-semibold text-ink/55">
-          Only the resources attached by the creator to this video are shown here.
-        </p>
-      </div>
-
+  const modals = (
+    <>
       {promptModal ? (
         <ModalShell
           title={`Prompt · ${promptModal.label}`}
@@ -324,7 +227,7 @@ export function ResourceHub({ resources }: { resources: Resource[] }) {
           }
         >
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-ink/60">
-            Full prompt text — copy it into your favourite AI assistant.
+            Full prompt text — copy it into your AI assistant.
           </p>
           <pre className="thin-scrollbar max-h-[52vh] overflow-auto whitespace-pre-wrap break-words rounded-xl border-brut border-ink bg-white p-4 font-mono-code text-[13px] font-medium leading-relaxed shadow-brut-sm">
             {promptModal.content || "No prompt text was attached."}
@@ -363,10 +266,241 @@ export function ResourceHub({ resources }: { resources: Resource[] }) {
             />
           </div>
           <p className="mt-3 text-xs font-semibold text-ink/60">
-            Full-resolution preview. Use “Download Image” to save it.
+            Full-resolution preview. Use &ldquo;Download Image&rdquo; to save it.
           </p>
         </ModalShell>
       ) : null}
+    </>
+  );
+
+  if (layout === "bar") {
+    return (
+      <div
+        className={cn(
+          "border-t-brut border-ink bg-white/80",
+          compact ? "px-4 py-3.5" : "px-4 py-5 sm:px-6",
+        )}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-ink">
+            Resources For This Video
+          </p>
+          <span className="brut-pill bg-sun text-[10px]">
+            {ordered.length} {ordered.length === 1 ? "Attachment" : "Attachments"}
+          </span>
+        </div>
+
+        {ordered.length === 0 ? (
+          <p className="mt-2.5 text-xs font-semibold italic text-ink/55">
+            No PDF, prompt, skill, link, or image attached to this video yet.
+          </p>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            {ordered.map((resource) => {
+              const meta = RESOURCE_META[resource.type];
+              const actionText = resource.type === "skill" ? skillActionLabel(resource) : meta.action;
+
+              if (resource.type === "link" || resource.type === "pdf") {
+                if (!resource.url) return null;
+                return (
+                  <a
+                    key={resource.id}
+                    href={resource.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      track(resource);
+                      toast(resource.type === "pdf" ? "Opening PDF…" : "Opening link in a new tab…", "info");
+                    }}
+                    className={cn(BAR_BUTTON, meta.bgClass)}
+                  >
+                    <ResourceIcon type={resource.type} className="h-4 w-4 shrink-0" />
+                    <span className="font-mono-code text-[10px] opacity-85">{actionText}</span>
+                    {!compact ? <span className="hidden text-ink/55 sm:inline">·</span> : null}
+                    <span className={cn("truncate", compact ? "max-w-[160px]" : "max-w-[260px]")}>
+                      {resource.label}
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.8} aria-hidden="true" />
+                  </a>
+                );
+              }
+
+              if (resource.type === "prompt") {
+                return (
+                  <button
+                    key={resource.id}
+                    type="button"
+                    onClick={() => void handlePrompt(resource)}
+                    className={cn(BAR_BUTTON, "bg-sun")}
+                  >
+                    <ResourceIcon type="prompt" className="h-4 w-4 shrink-0" />
+                    <span className="font-mono-code text-[10px] opacity-85">{actionText}</span>
+                    <span className={cn("truncate", compact ? "max-w-[160px]" : "max-w-[260px]")}>
+                      {resource.label}
+                    </span>
+                  </button>
+                );
+              }
+
+              if (resource.type === "image") {
+                if (!resource.url) return null;
+                return (
+                  <button
+                    key={resource.id}
+                    type="button"
+                    onClick={() => {
+                      track(resource);
+                      setImageModal(resource);
+                    }}
+                    className={cn(BAR_BUTTON, "bg-lav")}
+                  >
+                    <ResourceIcon type="image" className="h-4 w-4 shrink-0" />
+                    <span className="font-mono-code text-[10px] opacity-85">{actionText}</span>
+                    <span className={cn("truncate", compact ? "max-w-[160px]" : "max-w-[260px]")}>
+                      {resource.label}
+                    </span>
+                    <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={2.8} aria-hidden="true" />
+                  </button>
+                );
+              }
+
+              return (
+                <div key={resource.id} className="inline-flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleSkill(resource)}
+                    className={cn(BAR_BUTTON, "bg-lime")}
+                  >
+                    <ResourceIcon type="skill" className="h-4 w-4 shrink-0" />
+                    <span className="font-mono-code text-[10px] opacity-85">{actionText}</span>
+                    <span className={cn("truncate", compact ? "max-w-[160px]" : "max-w-[260px]")}>
+                      {resource.label}
+                    </span>
+                    <Download className="h-3.5 w-3.5 shrink-0" strokeWidth={2.8} aria-hidden="true" />
+                  </button>
+                  {!compact && resource.content ? (
+                    <button
+                      type="button"
+                      onClick={() => void copySkillText(resource)}
+                      className="brut-btn brut-btn-sm bg-paper px-2.5 py-2 text-[10px]"
+                      title="Copy skill text"
+                    >
+                      <Copy className="h-3 w-3" strokeWidth={2.8} />
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {modals}
+      </div>
+    );
+  }
+
+  return (
+    <section id="resources" className="brut-card scroll-mt-24 overflow-hidden" aria-labelledby="resources-heading">
+      <header className="border-b-brut border-ink bg-paper px-4 py-4 sm:px-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/60">
+              Resources for this video
+            </p>
+            <h2 id="resources-heading" className="mt-1 text-xl font-black uppercase leading-tight tracking-tight sm:text-2xl">
+              Download &amp; Get Resources
+            </h2>
+          </div>
+          <Sticker color="#FFE14D" rotate={6} className="mt-2 hidden shrink-0 sm:inline-flex">
+            {ordered.length} {ordered.length === 1 ? "Asset" : "Assets"}
+          </Sticker>
+        </div>
+      </header>
+
+      <div className="p-4 sm:p-5">
+        {ordered.length === 0 ? (
+          <div className="rounded-xl border-2 border-dashed border-ink/40 bg-white/50 px-4 py-8 text-center">
+            <p className="text-sm font-black uppercase">No resources attached yet</p>
+            <p className="mt-1 text-sm font-medium text-ink/60">
+              Only real PDFs, prompts, skills, links, or images attached to this video appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {ordered.map((resource) => {
+              const meta = RESOURCE_META[resource.type];
+
+              if (resource.type === "link" || resource.type === "pdf") {
+                const hasUrl = Boolean(resource.url);
+                return hasUrl ? (
+                  <a
+                    key={resource.id}
+                    href={resource.url ?? "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      track(resource);
+                      toast(resource.type === "pdf" ? "Opening PDF…" : "Opening link in a new tab…", "info");
+                    }}
+                    className={cn(MAIN_BUTTON, meta.bgClass)}
+                  >
+                    <ResourceButtonBody resource={resource} trailing="external" />
+                  </a>
+                ) : null;
+              }
+
+              if (resource.type === "prompt") {
+                return (
+                  <button
+                    key={resource.id}
+                    type="button"
+                    onClick={() => void handlePrompt(resource)}
+                    className={cn(MAIN_BUTTON, "bg-sun")}
+                  >
+                    <ResourceButtonBody resource={resource} trailing="eye" />
+                  </button>
+                );
+              }
+
+              if (resource.type === "image") {
+                return resource.url ? (
+                  <button
+                    key={resource.id}
+                    type="button"
+                    onClick={() => {
+                      track(resource);
+                      setImageModal(resource);
+                    }}
+                    className={cn(MAIN_BUTTON, "bg-lav")}
+                  >
+                    <ResourceButtonBody resource={resource} trailing="eye" />
+                  </button>
+                ) : null;
+              }
+
+              return (
+                <div key={resource.id} className="flex flex-col gap-2">
+                  <button type="button" onClick={() => void handleSkill(resource)} className={cn(MAIN_BUTTON, "bg-lime")}>
+                    <ResourceButtonBody resource={resource} trailing="eye" action={skillActionLabel(resource)} />
+                  </button>
+                  {resource.content ? (
+                    <button
+                      type="button"
+                      onClick={() => void copySkillText(resource)}
+                      className="brut-btn brut-btn-sm self-start bg-paper px-3 py-1 text-[10px]"
+                    >
+                      <Copy className="h-3 w-3" strokeWidth={2.8} aria-hidden="true" />
+                      Copy skill text
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {modals}
     </section>
   );
 }

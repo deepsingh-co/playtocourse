@@ -1,5 +1,5 @@
 import { ExternalLink, Play } from "lucide-react";
-import { getEmbedUrl, getExternalWatchUrl } from "@/lib/embedParser";
+import { getEmbedUrl, getExternalWatchUrl, parseVideoUrl } from "@/lib/embedParser";
 import type { EmbedType } from "@/lib/types";
 import { cn } from "@/lib/format";
 
@@ -16,15 +16,32 @@ export function VideoEmbed({
   compact?: boolean;
   className?: string;
 }) {
+  const parsed = parseVideoUrl(videoUrl);
   const embedUrl = getEmbedUrl(videoUrl, embedType);
   const externalUrl = getExternalWatchUrl(videoUrl, embedType);
 
   if (embedType === "youtube" && embedUrl) {
+    if (parsed.isShort) {
+      return (
+        <div className={cn("flex w-full justify-center", className)}>
+          <div className="relative aspect-[9/16] w-full max-w-[340px] overflow-hidden rounded-xl border-brut border-ink bg-ink">
+            <iframe
+              src={embedUrl}
+              title={`${title} — YouTube Short player`}
+              className="absolute inset-0 h-full w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      );
+    }
     return (
       <div
         className={cn(
-          "relative w-full overflow-hidden rounded-xl border-brut border-ink bg-ink",
-          "aspect-video",
+          "relative aspect-video w-full overflow-hidden rounded-xl border-brut border-ink bg-ink",
           className,
         )}
       >
@@ -45,8 +62,8 @@ export function VideoEmbed({
     return (
       <div className={cn("flex w-full flex-col items-center gap-3", className)}>
         <div
-          className="relative w-full max-w-[340px] overflow-hidden rounded-xl border-brut border-ink bg-white sm:max-w-[360px]"
-          style={{ height: compact ? 420 : 540 }}
+          className="relative w-full max-w-[360px] overflow-hidden rounded-xl border-brut border-ink bg-white"
+          style={{ aspectRatio: compact ? "3 / 4" : "9 / 14", maxHeight: compact ? 460 : 560 }}
         >
           <iframe
             src={embedUrl}
