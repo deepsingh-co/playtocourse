@@ -8,18 +8,19 @@ import {
   ImagePlus,
   Loader2,
   Plus,
+  RefreshCw,
   Save,
   Trash2,
   X,
 } from "lucide-react";
-import { upsertChannel } from "@/app/studio-admin/actions";
+import { syncAllChannelProfiles, syncChannelProfile, upsertChannel } from "@/app/studio-admin/actions";
 import { ChannelAvatar } from "@/components/ChannelAvatar";
 import { PlatformIcon } from "@/components/PlatformBadges";
 import { Sticker } from "@/components/Sticker";
 import { useToast } from "@/components/Toast";
 import { uploadWithProgress } from "@/components/admin/ResourceUploader";
 import { ACCENT_CHOICES, PLATFORM_LABEL, cn } from "@/lib/format";
-import type { Channel, ChannelPayload, Platform } from "@/lib/types";
+import type { Channel, ChannelPayload, ChannelSyncItem, Platform } from "@/lib/types";
 
 interface Draft {
   platform: Platform;
@@ -340,17 +341,41 @@ function toPayload(draft: Draft, id?: string): ChannelPayload {
   };
 }
 
-function ChannelEditorCard({ channel }: { channel: Channel }) {
+function ChannelEditorCard({
+  channel,
+  syncStatus,
+  onSynced,
+}: {
+  channel: Channel;
+  syncStatus?: ChannelSyncItem;
+  onSynced: (item: ChannelSyncItem) => void;
+}) {
   const { toast } = useToast();
   const router = useRouter();
   const [baseline, setBaseline] = useState<Draft>(() => draftFromChannel(channel));
   const [draft, setDraft] = useState<Draft>(() => draftFromChannel(channel));
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
 
   function patch(next: Partial<Draft>) {
     setDraft((prev) => ({ ...prev, ...next }));
+  }
+
+  async function syncOne() {
+    if (syncing) return;
+    setSyncing(true);
+    const result = await syncChannelProfile(channel.id);
+    setSyncing(false);
+    const item = result.results[0];
+    if (item) onSynced(item);
+    if (result.ok) {
+      toast(`${channel.handle}: ${item?.message ?? "Synced!"}`, "success");
+      router.refresh();
+    } else {
+      toast(result.error || "Could not sync this channel.", "error");
+    }
   }
 
   async function save() {
@@ -387,6 +412,16 @@ function ChannelEditorCard({ channel }: { channel: Channel }) {
       </div>
 
       <div className="p-4 sm:p-5">
+        {syncStatus ? (
+          <p
+            className={cn(
+              "mb-3 rounded-xl border-2 border-ink px-3 py-2 text-xs font-bold",
+              syncStatus.ok ? "bg-lime/55" : "bg-sun/70",
+            )}
+          >
+            {syncStatus.message}
+          </p>
+        ) : null}
         <ChannelFields idPrefix={`ch-${channel.id}`} draft={draft} onChange={patch} />
       </div>
 
@@ -397,7 +432,16 @@ function ChannelEditorCard({ channel }: { channel: Channel }) {
             {draft.badge || "NEW!"}
           </Sticker>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void syncOne()}
+            disabled={syncing || saving}
+            className="brut-btn brut-btn-sm bg-sky px-3 py-2 text-[11px]"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", syncing && "animate-spin")} strokeWidth={3} aria-hidden="true" />
+            {syncing ? "Syncing…" : "Sync"}
+          </button>
           {dirty ? (
             <span className="brut-pill bg-sun">Unsaved changes</span>
           ) : (
@@ -432,6 +476,28 @@ export function ChannelsManager({ channels }: { channels: Channel[] }) {
   const [adding, setAdding] = useState(false);
   const [newDraft, setNewDraft] = useState<Draft>(EMPTY_DRAFT);
   const [creating, setCreating] = useState(false);
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [syncMap, setSyncMap] = useState<Record<string, ChannelSyncItem>>({});
+
+  async function syncAll() {
+    if (syncingAll) return;
+    setSyncingAll(true);
+    const result = await syncAllChannelProfiles();
+    setSyncingAll(false);
+    const next: Record<string, ChannelSyncItem> = {};
+    for (const item of result.results) next[item.channelId] = item;
+    setSyncMap(next);
+    const syncedCount = result.results.filter((item) => item.ok).length;
+    if (result.results.length > 0) {
+      toast(
+        `Synced ${syncedCount}/${result.results.length} profiles. Rate-limited handles keep their monogram until updated.`,
+        syncedCount > 0 ? "success" : "info",
+      );
+      router.refresh();
+    } else if (result.error) {
+      toast(result.error, "error");
+    }
+  }
 
   const counts = {
     all: channels.length,
@@ -486,23 +552,34 @@ export function ChannelsManager({ channels }: { channels: Channel[] }) {
             Edit bios, handles, social links, avatars, accent colors, badges and step labels.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setAdding((value) => !value)}
-          className={cn("brut-btn w-full px-5 py-3 text-sm sm:w-auto", adding ? "bg-coral" : "bg-lime")}
-        >
-          {adding ? (
-            <>
-              <X className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-              Close Form
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-              Add New Channel
-            </>
-          )}
-        </button>
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+          <button
+            type="button"
+            onClick={() => void syncAll()}
+            disabled={syncingAll}
+            className="brut-btn w-full bg-sky px-4 py-3 text-sm sm:w-auto"
+          >
+            <RefreshCw className={cn("h-4 w-4", syncingAll && "animate-spin")} strokeWidth={3} aria-hidden="true" />
+            {syncingAll ? "Syncing…" : "Sync Real Profile Data"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdding((value) => !value)}
+            className={cn("brut-btn w-full px-5 py-3 text-sm sm:w-auto", adding ? "bg-coral" : "bg-lime")}
+          >
+            {adding ? (
+              <>
+                <X className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                Close Form
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                Add New Channel
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -567,7 +644,12 @@ export function ChannelsManager({ channels }: { channels: Channel[] }) {
       {visible.length > 0 ? (
         <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
           {visible.map((channel) => (
-            <ChannelEditorCard key={`${channel.id}-${channel.slug}`} channel={channel} />
+            <ChannelEditorCard
+              key={`${channel.id}-${channel.name}-${channel.bio}-${channel.avatar_url ?? "none"}`}
+              channel={channel}
+              syncStatus={syncMap[channel.id]}
+              onSynced={(item) => setSyncMap((prev) => ({ ...prev, [item.channelId]: item }))}
+            />
           ))}
         </div>
       ) : (

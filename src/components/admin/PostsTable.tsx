@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ExternalLink, FileText, Pencil, Plus, Trash2, X } from "lucide-react";
+import { AlertTriangle, ExternalLink, FileText, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { deletePost } from "@/app/studio-admin/actions";
 import { ResourceBadges } from "@/components/PlatformBadges";
 import { useToast } from "@/components/Toast";
-import { formatDate } from "@/lib/format";
+import { cn, formatDate } from "@/lib/format";
 import type { Platform, ResourceType } from "@/lib/types";
 
 export interface PostRow {
@@ -69,7 +69,7 @@ function RowActions({
         aria-label={`Open live view of ${row.title}`}
       >
         <ExternalLink className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-        Live
+        View Live
       </a>
       <button
         type="button"
@@ -87,9 +87,25 @@ function RowActions({
 export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: string }) {
   const router = useRouter();
   const { toast } = useToast();
+  const [search, setSearch] = useState("");
+  const [platformFilter, setPlatformFilter] = useState<"all" | Platform>("all");
   const [pendingDelete, setPendingDelete] = useState<PostRow | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [, startTransition] = useTransition();
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (platformFilter !== "all" && row.channelPlatform !== platformFilter) return false;
+      if (!q) return true;
+      return (
+        row.title.toLowerCase().includes(q) ||
+        row.slug.toLowerCase().includes(q) ||
+        row.channelName.toLowerCase().includes(q) ||
+        row.channelHandle.toLowerCase().includes(q)
+      );
+    });
+  }, [rows, search, platformFilter]);
 
   async function confirmDelete() {
     if (!pendingDelete) return;
@@ -111,13 +127,13 @@ export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: st
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-brut border-ink bg-sun shadow-brut">
           <FileText className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
         </span>
-        <h3 className="mt-4 text-xl font-black uppercase tracking-tight">No video posts yet</h3>
+        <h3 className="mt-4 text-xl font-black uppercase tracking-tight">No videos yet</h3>
         <p className="mt-1.5 max-w-sm text-sm font-medium text-ink/65">
-          Publish your first script with attached prompts, PDFs, links, images or skills.
+          Click &ldquo;Sync YouTube Videos&rdquo; above to import real uploads, or add a video post manually.
         </p>
         <Link href={`${adminPath}/new-post`} className="brut-btn mt-5 bg-lime px-5 py-2.5">
           <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-          New Video Post
+          Add Video / Resource
         </Link>
       </div>
     );
@@ -125,6 +141,72 @@ export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: st
 
   return (
     <>
+      {/* Search + platform filter bar */}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-md">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50"
+            strokeWidth={2.8}
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by video title, channel, or handle…"
+            aria-label="Search videos"
+            className="brut-input py-2 pl-9 pr-9 text-sm"
+          />
+          {search ? (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-lg border-2 border-ink bg-sun"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={3} />
+            </button>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ["all", `All (${rows.length})`],
+              ["youtube", `YouTube (${rows.filter((r) => r.channelPlatform === "youtube").length})`],
+              ["insta", `Instagram (${rows.filter((r) => r.channelPlatform === "insta").length})`],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setPlatformFilter(key)}
+              className={cn(
+                "brut-pill transition-colors",
+                platformFilter === key ? "bg-ink text-paper shadow-brut-sm" : "bg-paper hover:bg-white",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filteredRows.length === 0 ? (
+        <div className="brut-card px-5 py-10 text-center">
+          <p className="text-base font-black uppercase">No matching videos</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setPlatformFilter("all");
+            }}
+            className="brut-btn brut-btn-sm mt-3 bg-sun"
+          >
+            Reset filters
+          </button>
+        </div>
+      ) : (
+        <>
       {/* Desktop / tablet table */}
       <div className="brut-card hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
@@ -139,7 +221,7 @@ export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: st
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {filteredRows.map((row) => (
                 <tr key={row.id} className="border-b-2 border-ink/15 align-top last:border-b-0 hover:bg-white/60">
                   <td className="px-4 py-3.5">
                     <ChannelChip row={row} />
@@ -175,7 +257,7 @@ export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: st
 
       {/* Mobile stacked cards */}
       <div className="flex flex-col gap-3.5 md:hidden">
-        {rows.map((row) => (
+        {filteredRows.map((row) => (
           <article key={row.id} className="brut-card p-3.5">
             <div className="flex items-start justify-between gap-2">
               <ChannelChip row={row} />
@@ -198,6 +280,8 @@ export function PostsTable({ rows, adminPath }: { rows: PostRow[]; adminPath: st
           </article>
         ))}
       </div>
+        </>
+      )}
 
       {pendingDelete ? (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Confirm delete">

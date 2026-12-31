@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; mfa?: string | string[]; error?: string | string[] }>;
 }) {
   const adminPath = getAdminSecretPath();
   const identity = await getAdminIdentity();
@@ -28,6 +28,9 @@ export default async function AdminLoginPage({
 
   const params = await searchParams;
   const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
+  const rawMfa = Array.isArray(params.mfa) ? params.mfa[0] : params.mfa;
+  const rawError = Array.isArray(params.error) ? params.error[0] : params.error;
+
   const safeNext =
     typeof rawNext === "string" && rawNext.startsWith(`${adminPath}/`) && !rawNext.includes("//")
       ? rawNext
@@ -38,6 +41,12 @@ export default async function AdminLoginPage({
   return (
     <LoginForm
       next={safeNext}
+      initialMfa={rawMfa === "1" && supabaseMode}
+      initialError={
+        rawError === "forbidden"
+          ? "403 Forbidden: signed-out account is not authorized as admin."
+          : null
+      }
       showDemoHint={!supabaseMode && mockAllowed}
       mockLocked={!supabaseMode && !mockAllowed}
       demoEmail={getAdminEmail()}

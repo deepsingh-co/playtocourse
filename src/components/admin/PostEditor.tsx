@@ -20,6 +20,7 @@ import {
   Quote,
   Rocket,
   Send,
+  Sparkles,
   Type,
 } from "lucide-react";
 import { savePost } from "@/app/studio-admin/actions";
@@ -54,6 +55,7 @@ export interface EditorInitialVideo {
   title: string;
   video_url: string;
   embed_type: EmbedType;
+  thumbnail_url: string | null;
   blog_script: string;
   platform: Platform;
   resources: EditorResourceInitial[];
@@ -104,6 +106,10 @@ export function PostEditor({
   const [platform, setPlatform] = useState<Platform>(initialVideo?.platform ?? "insta");
   const [channelId, setChannelId] = useState<string>(initialVideo?.channel_id ?? "");
   const [videoUrl, setVideoUrl] = useState(initialVideo?.video_url ?? "");
+  const [thumbnailUrl, setThumbnailUrl] = useState(initialVideo?.thumbnail_url ?? "");
+  const [fetchingMeta, setFetchingMeta] = useState(false);
+  const [metaNotice, setMetaNotice] = useState<string | null>(null);
+  const lastFetchedUrlRef = useRef<string>(initialVideo?.video_url ?? "");
   const [title, setTitle] = useState(initialVideo?.title ?? "");
   const [script, setScript] = useState(initialVideo?.blog_script ?? "");
   const [scriptTab, setScriptTab] = useState<"write" | "preview">("write");
@@ -190,6 +196,63 @@ export function PostEditor({
     });
   }
 
+  async function fetchVideoMetadata(targetUrl: string, overwrite = false) {
+    const trimmed = targetUrl.trim();
+    const check = parseVideoUrl(trimmed);
+    if (check.embedType === "none" || check.error) {
+      if (overwrite) toast(check.error || "Paste a valid YouTube or Instagram video URL first.", "error");
+      return;
+    }
+    setFetchingMeta(true);
+    setMetaNotice(null);
+    lastFetchedUrlRef.current = trimmed;
+    try {
+      const res = await fetch("/api/admin/fetch-video-meta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        title?: string;
+        description?: string;
+        thumbnailUrl?: string | null;
+        platform?: Platform;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        if (data.thumbnailUrl && (!thumbnailUrl || overwrite)) {
+          setThumbnailUrl(data.thumbnailUrl);
+        }
+        setMetaNotice(data.error || "Could not auto-fetch metadata — enter title/description manually.");
+        if (overwrite) toast(data.error || "Metadata not accessible right now.", "info");
+        return;
+      }
+      if (data.platform && data.platform !== platform) setPlatform(data.platform);
+      if (data.title && (!title.trim() || overwrite)) setTitle(data.title.slice(0, 100));
+      if (data.description && (!script.trim() || overwrite)) setScript(data.description);
+      if (data.thumbnailUrl && (!thumbnailUrl.trim() || overwrite)) setThumbnailUrl(data.thumbnailUrl);
+      setMetaNotice("Auto-filled title, description & thumbnail from the live link.");
+      if (overwrite) toast("Video details auto-filled!", "success");
+    } catch {
+      setMetaNotice("Network error while fetching video metadata.");
+    } finally {
+      setFetchingMeta(false);
+    }
+  }
+
+  // Auto-fetch metadata once when admin pastes a fresh valid video URL.
+  useEffect(() => {
+    const trimmed = videoUrl.trim();
+    if (!embedReady || trimmed === lastFetchedUrlRef.current) return;
+    if (title.trim() && script.trim() && thumbnailUrl.trim()) return;
+    const timer = window.setTimeout(() => {
+      void fetchVideoMetadata(trimmed, false);
+    }, 650);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoUrl, embedReady]);
+
   function validate(): string | null {
     if (!platform) return "Choose a platform.";
     if (!channelId || !selectedChannel) return "Select a channel for this post.";
@@ -203,7 +266,6 @@ export function PostEditor({
     const cleanTitle = title.trim();
     if (cleanTitle.length < 2) return "Add a video title (at least 2 characters).";
     if (cleanTitle.length > 100) return "Keep the title under 100 characters.";
-    if (!script.trim()) return "Add the blog & video script before publishing.";
     for (let i = 0; i < resources.length; i += 1) {
       const resource = resources[i];
       const n = i + 1;
@@ -254,7 +316,7 @@ export function PostEditor({
         title: title.trim(),
         video_url: videoUrl.trim(),
         embed_type: parsed.embedType,
-        thumbnail_url: null,
+        thumbnail_url: thumbnailUrl.trim() || parsed.thumbnailUrl || null,
         blog_script: script,
         resources: drafts,
       });
@@ -402,6 +464,24 @@ export function PostEditor({
                 aria-invalid={Boolean(videoUrl.trim() && parsed.error)}
               />
             </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={fetchingMeta || !embedReady}
+                onClick={() => void fetchVideoMetadata(videoUrl, true)}
+                className="brut-btn brut-btn-sm bg-sky px-3 py-1.5 text-[10px]"
+              >
+                {fetchingMeta ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={3} aria-hidden="true" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                )}
+                {fetchingMeta ? "Fetching…" : "Auto-Fill Title, Caption & Thumbnail"}
+              </button>
+              {metaNotice ? (
+                <span className="text-[11px] font-semibold text-ink/70">{metaNotice}</span>
+              ) : null}
+            </div>
             <p className="mt-1.5 text-xs font-medium text-ink/60">
               The embed type is detected automatically — YouTube uses youtube-nocookie, Instagram uses its /embed frame.
               {embedReady && parsed.providerId ? (
@@ -499,9 +579,33 @@ export function PostEditor({
                 value={title}
                 maxLength={100}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="e.g. FREE2027: 3 AI Coding Tools"
+                placeholder="e.g. Real video title from YouTube or Instagram"
                 className="brut-input pl-9 text-base font-extrabold sm:text-lg"
               />
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <label htmlFor="post-thumb-url" className={labelClass}>
+              Thumbnail URL <span className="font-semibold normal-case text-ink/50">(auto-fetched or optional)</span>
+            </label>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <input
+                id="post-thumb-url"
+                type="url"
+                value={thumbnailUrl}
+                onChange={(event) => setThumbnailUrl(event.target.value)}
+                placeholder="https://i.ytimg.com/vi/.../hqdefault.jpg"
+                className="brut-input font-mono-code text-xs"
+              />
+              {thumbnailUrl || parsed.thumbnailUrl ? (
+                <img
+                  src={thumbnailUrl || parsed.thumbnailUrl || ""}
+                  alt="Thumbnail preview"
+                  className="h-16 w-28 shrink-0 rounded-lg border-2 border-ink bg-white object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : null}
             </div>
           </div>
         </SectionCard>

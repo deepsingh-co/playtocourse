@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { getAdminIdentity } from "@/lib/admin-auth";
+import { NOINDEX_HEADERS, requireAdminApi } from "@/lib/admin-auth";
 import { isSupabaseConfigured } from "@/lib/config";
 import { safeFileName } from "@/lib/format";
 import { getMockUploadsDir } from "@/lib/mock-store";
@@ -11,7 +11,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const BUCKET = "ptc-resources";
+const RESOURCES_BUCKET = "ptc-resources";
+const AVATARS_BUCKET = "ptc-avatars";
 
 type UploadKind = "pdf" | "image" | "avatar" | "skill";
 
@@ -23,7 +24,7 @@ interface KindRule {
 
 const RULES: Record<UploadKind, KindRule> = {
   pdf: {
-    maxBytes: 15 * 1024 * 1024,
+    maxBytes: 25 * 1024 * 1024,
     mime: new Set(["application/pdf"]),
     ext: new Set(["pdf"]),
   },
@@ -33,14 +34,22 @@ const RULES: Record<UploadKind, KindRule> = {
     ext: new Set(["png", "jpg", "jpeg", "webp", "gif"]),
   },
   avatar: {
-    maxBytes: 3 * 1024 * 1024,
+    maxBytes: 5 * 1024 * 1024,
     mime: new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]),
     ext: new Set(["png", "jpg", "jpeg", "webp", "gif"]),
   },
   skill: {
-    maxBytes: 2 * 1024 * 1024,
-    mime: new Set(["text/markdown", "text/plain", "text/x-markdown", "application/octet-stream", ""]),
-    ext: new Set(["md", "markdown", "txt", "skill"]),
+    maxBytes: 15 * 1024 * 1024,
+    mime: new Set([
+      "text/markdown",
+      "text/plain",
+      "text/x-markdown",
+      "application/zip",
+      "application/x-zip-compressed",
+      "application/octet-stream",
+      "",
+    ]),
+    ext: new Set(["md", "markdown", "txt", "skill", "zip"]),
   },
 };
 
@@ -50,12 +59,12 @@ function extensionOf(filename: string): string {
 }
 
 function fail(message: string, status = 400) {
-  return NextResponse.json({ ok: false, error: message }, { status });
+  return NextResponse.json({ ok: false, error: message }, { status, headers: NOINDEX_HEADERS });
 }
 
 export async function POST(request: Request) {
-  const identity = await getAdminIdentity();
-  if (!identity) return fail("Unauthorized.", 401);
+  const auth = await requireAdminApi();
+  if (!auth.ok) return auth.response;
 
   let form: FormData;
   try {
@@ -79,15 +88,13 @@ export async function POST(request: Request) {
   const originalName = (file.name || "file").slice(0, 140);
   const ext = extensionOf(originalName);
   const mime = (file.type || "").toLowerCase();
-  // Both the extension AND the browser-declared MIME must be acceptable.
-  // Browsers sometimes send an empty / generic MIME, which we allow and then
-  // replace with a server-chosen content type below.
   const genericMime = !mime || mime === "application/octet-stream";
   const typeOk = genericMime || rule.mime.has(mime);
   if (!rule.ext.has(ext) || !typeOk) {
     const allowed = [...rule.ext].map((e) => `.${e}`).join(", ");
     return fail(`That file type is not allowed here. Use: ${allowed}.`, 415);
   }
+
   const EXT_MIME: Record<string, string> = {
     pdf: "application/pdf",
     png: "image/png",
@@ -99,13 +106,14 @@ export async function POST(request: Request) {
     markdown: "text/markdown; charset=utf-8",
     txt: "text/plain; charset=utf-8",
     skill: "text/markdown; charset=utf-8",
+    zip: "application/zip",
   };
-  // Never trust the client-sent MIME for the stored object's content type.
-  const contentType =
-    kind === "pdf" ? "application/pdf" : kind === "skill" ? "text/markdown; charset=utf-8" : EXT_MIME[ext] || "application/octet-stream";
 
-  // Human-friendly download name (what visitors see when they save the file);
-  // `storedName` is the collision-proof, URL-safe object key in storage.
+  const contentType =
+    kind === "pdf"
+      ? "application/pdf"
+      : EXT_MIME[ext] || "application/octet-stream";
+
   const cleanName =
     path
       .basename(originalName)
@@ -119,42 +127,48 @@ export async function POST(request: Request) {
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createSupabaseServerClient();
-      const objectPath = `uploads/${storedName}`;
-      const { error } = await supabase.storage.from(BUCKET).upload(objectPath, bytes, {
+      const bucket = kind === "avatar" ? AVATARS_BUCKET : RESOURCES_BUCKET;
+      const objectPath = kind === "avatar" ? `avatars/${storedName}` : `uploads/${storedName}`;
+      const { error } = await supabase.storage.from(bucket).upload(objectPath, bytes, {
         contentType,
         cacheControl: "31536000",
         upsert: false,
       });
       if (error) return fail(`Upload failed: ${error.message}`, 500);
-      const { data } = supabase.storage.from(BUCKET).getPublicUrl(objectPath);
-      return NextResponse.json({
-        ok: true,
-        url: data.publicUrl,
-        fileName: cleanName,
-        storedName,
-        originalName: cleanName,
-        size: file.size,
-        contentType,
-      });
+      const { data } = supabase.storage.from(bucket).getPublicUrl(objectPath);
+      return NextResponse.json(
+        {
+          ok: true,
+          url: data.publicUrl,
+          fileName: cleanName,
+          storedName,
+          originalName: cleanName,
+          size: file.size,
+          contentType,
+        },
+        { headers: NOINDEX_HEADERS },
+      );
     } catch (error) {
       return fail(error instanceof Error ? `Upload failed: ${error.message}` : "Upload failed.", 500);
     }
   }
 
-  // Local mock preview: store under the local uploads folder and serve via /api/files/<storedName>.
   try {
     const dir = getMockUploadsDir();
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, storedName), bytes);
-    return NextResponse.json({
-      ok: true,
-      url: `/api/files/${encodeURIComponent(storedName)}`,
-      fileName: cleanName,
-      storedName,
-      originalName: cleanName,
-      size: file.size,
-      contentType,
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        url: `/api/files/${encodeURIComponent(storedName)}`,
+        fileName: cleanName,
+        storedName,
+        originalName: cleanName,
+        size: file.size,
+        contentType,
+      },
+      { headers: NOINDEX_HEADERS },
+    );
   } catch (error) {
     return fail(error instanceof Error ? `Upload failed: ${error.message}` : "Upload failed.", 500);
   }

@@ -17,6 +17,7 @@ const CONTENT_TYPES: Record<string, string> = {
   markdown: "text/markdown; charset=utf-8",
   txt: "text/plain; charset=utf-8",
   skill: "text/markdown; charset=utf-8",
+  zip: "application/zip",
 };
 
 /** Serves files uploaded in local mock mode (Supabase mode uses public bucket URLs instead). */

@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { Code2, MousePointerClick, PanelsTopLeft, Plus, Video } from "lucide-react";
+import { Layers, MousePointerClick, PanelsTopLeft, Plus, Video } from "lucide-react";
 import { PostsTable, type PostRow } from "@/components/admin/PostsTable";
+import { QuickBulkAddReels } from "@/components/admin/QuickBulkAddReels";
+import { SyncYouTubeButton } from "@/components/admin/SyncYouTubeButton";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getAdminSecretPath } from "@/lib/config";
-import { getDashboardData } from "@/lib/data";
+import { getAllChannelsWithVideos, getDashboardData } from "@/lib/data";
 import { formatCompact, formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +14,14 @@ export const metadata = { title: "Dashboard" };
 
 export default async function AdminDashboardPage() {
   await requireAdmin();
-  const data = await getDashboardData();
+  const [data, allChannels] = await Promise.all([
+    getDashboardData(),
+    getAllChannelsWithVideos({ includeUnpublished: true }),
+  ]);
   const adminPath = getAdminSecretPath();
+  const instaChannels = allChannels
+    .filter((c) => c.platform === "insta")
+    .map((c) => ({ id: c.id, name: c.name, handle: c.handle }));
 
   const rows: PostRow[] = data.videos.map((video) => ({
     id: video.id,
@@ -31,43 +39,43 @@ export default async function AdminDashboardPage() {
 
   const kpis = [
     {
-      label: "Channels",
+      label: "Real Channels",
       value: data.channels,
       display: String(data.channels),
-      note: "Connected creators",
+      note: "Connected Insta & YouTube",
       color: "#4BE3FF",
       icon: PanelsTopLeft,
     },
     {
-      label: "Published Posts",
+      label: "Published Videos",
       value: data.posts,
       display: String(data.posts),
-      note: "Live video breakdowns",
+      note: "Live synced & uploaded",
       color: "#FFE14D",
       icon: Video,
     },
     {
-      label: "Total Resource Clicks",
-      value: data.clicks,
-      display: data.clicks > 9999 ? formatCompact(data.clicks) : data.clicks.toLocaleString("en-US"),
-      note: "Across every resource",
-      color: "#FF5C77",
-      icon: MousePointerClick,
+      label: "Total Resources",
+      value: data.totalResources,
+      display: String(data.totalResources),
+      note: `${data.activeSkills} downloadable skills`,
+      color: "#B8F836",
+      icon: Layers,
     },
     {
-      label: "Active Skills",
-      value: data.activeSkills,
-      display: String(data.activeSkills),
-      note: "Downloadable .md skills",
-      color: "#B8F836",
-      icon: Code2,
+      label: "Resource Clicks",
+      value: data.clicks,
+      display: data.clicks > 9999 ? formatCompact(data.clicks) : data.clicks.toLocaleString("en-US"),
+      note: "Across every attachment",
+      color: "#FF5C77",
+      icon: MousePointerClick,
     },
   ];
 
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="font-mono-code text-[11px] font-bold uppercase tracking-[0.16em] text-ink/55">
             Overview · {formatDate(new Date().toISOString())}
@@ -76,13 +84,16 @@ export default async function AdminDashboardPage() {
             Dashboard
           </h1>
           <p className="mt-2 max-w-xl text-sm font-medium text-ink/70">
-            Publish scripts, attach dynamic resources and watch every click roll in.
+            Sync real YouTube uploads, attach PDFs/prompts/skills/links/images, and publish live to user pages.
           </p>
         </div>
-        <Link href={`${adminPath}/new-post`} className="brut-btn w-full bg-lime px-5 py-3 text-sm sm:w-auto">
-          <Plus className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
-          New Video Post
-        </Link>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start">
+          <SyncYouTubeButton label="Sync All YouTube Videos" />
+          <Link href={`${adminPath}/new-post`} className="brut-btn shrink-0 bg-lime px-5 py-3 text-sm">
+            <Plus className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+            Add Video / Resource
+          </Link>
+        </div>
       </div>
 
       {/* KPI cards */}
@@ -111,12 +122,17 @@ export default async function AdminDashboardPage() {
         })}
       </section>
 
-      {/* Posts table */}
+      {/* Quick Bulk-Add Instagram Reels */}
+      <div className="mt-8">
+        <QuickBulkAddReels adminPath={adminPath} instaChannels={instaChannels} />
+      </div>
+
+      {/* Searchable posts table */}
       <section className="mt-9" aria-labelledby="posts-heading">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <h2 id="posts-heading" className="text-xl font-black uppercase tracking-tight sm:text-2xl">
-              Video Posts
+              Videos &amp; Resources
             </h2>
             <span className="brut-pill bg-sun">{rows.length} total</span>
           </div>

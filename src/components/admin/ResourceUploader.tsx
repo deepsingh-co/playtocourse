@@ -393,7 +393,7 @@ export function ResourceUploader({
                         buttonLabel={resource.type === "pdf" ? "Choose PDF file" : "Choose image file"}
                         hint={
                           resource.type === "pdf"
-                            ? "PDF only · up to 15 MB · opens in a new tab"
+                            ? "PDF only · up to 25 MB · opens as GET PDF"
                             : "PNG, JPG, WEBP or GIF · up to 8 MB · shown in a preview modal"
                         }
                         onPick={(file) => void handleFile(resource.key, resource.type as "pdf" | "image", file)}
@@ -442,9 +442,9 @@ export function ResourceUploader({
                         <FileDropRow
                           resource={resource}
                           kind="skill"
-                          accept=".md,.markdown,.txt,.skill,text/markdown,text/plain"
-                          buttonLabel="Upload skill file (.md / .skill)"
-                          hint="Markdown file · up to 2 MB · downloads as GET SKILL (.MD)"
+                          accept=".md,.markdown,.txt,.skill,.zip,text/markdown,text/plain,application/zip,application/x-zip-compressed"
+                          buttonLabel="Upload skill file (.md / .skill / .zip)"
+                          hint="Markdown, .skill or .zip · up to 15 MB · downloads as GET SKILL"
                           onPick={(file) => void handleFile(resource.key, "skill", file)}
                           onClear={() => clearFile(resource.key)}
                         />

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink, LayoutDashboard, LogOut, PanelsTopLeft, PlusCircle } from "lucide-react";
+import { ExternalLink, LayoutDashboard, LogOut, PanelsTopLeft, PlusCircle, ShieldCheck } from "lucide-react";
 import { logoutAdmin } from "@/app/studio-admin/actions";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/format";
 
 interface NavItem {
-  key: "dashboard" | "new" | "channels";
+  key: "dashboard" | "new" | "channels" | "security";
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
@@ -28,12 +28,14 @@ export function AdminShell({
   const pathname = usePathname() || "";
   const isNew = pathname.includes("/new-post") || pathname.includes("/edit/");
   const isChannels = pathname.endsWith("/channels");
-  const activeKey: NavItem["key"] = isChannels ? "channels" : isNew ? "new" : "dashboard";
+  const isSecurity = pathname.endsWith("/security");
+  const activeKey: NavItem["key"] = isSecurity ? "security" : isChannels ? "channels" : isNew ? "new" : "dashboard";
 
   const items: NavItem[] = [
     { key: "dashboard", href: `${adminPath}/dashboard`, label: "Dashboard", icon: LayoutDashboard },
-    { key: "new", href: `${adminPath}/new-post`, label: "+ New Post", icon: PlusCircle },
-    { key: "channels", href: `${adminPath}/channels`, label: "Manage Channels", icon: PanelsTopLeft },
+    { key: "new", href: `${adminPath}/new-post`, label: "+ Add Video", icon: PlusCircle },
+    { key: "channels", href: `${adminPath}/channels`, label: "Channels", icon: PanelsTopLeft },
+    { key: "security", href: `${adminPath}/security`, label: "Security (2FA)", icon: ShieldCheck },
   ];
 
   return (
