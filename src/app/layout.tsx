@@ -6,9 +6,11 @@ import { ToastProvider } from "@/components/Toast";
 import { DEFAULT_SITE_URL, SITE_BRAND_LINE, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "@/lib/config";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, "");
+const googleSiteVerification = (process.env.GOOGLE_SITE_VERIFICATION || "").trim();
 
 export const metadata: Metadata = {
   metadataBase: new URL(`${siteUrl}/`),
+  ...(googleSiteVerification ? { verification: { google: googleSiteVerification } } : {}),
   title: {
     default: `${SITE_NAME} — ${SITE_BRAND_LINE}`,
     template: `%s · ${SITE_NAME}`,
