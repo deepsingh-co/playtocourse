@@ -380,9 +380,13 @@ function missingBackendNotice(): string {
   return "No video stream extractor is configured on this server yet. Set EXTRACTOR_API_URL (recommended yt-dlp microservice), COBALT_API_URL, or RAPIDAPI_KEY + RAPIDAPI_HOST in your deployment environment variables — or install yt-dlp on the host container — to enable real MP4/MP3 downloads.";
 }
 
-function hasAnyRemoteBackend(): boolean {
+function hasAnyRemoteBackend(platform?: DownloaderPlatform): boolean {
   const env = getExtractorEnv();
-  return Boolean(env.extractorApiUrl || env.cobaltApiUrl || (env.rapidApiKey && env.rapidApiHost));
+  if (env.extractorApiUrl || env.cobaltApiUrl) return true;
+  if (!env.rapidApiKey || !env.rapidApiHost) return false;
+  // The Instagram RapidAPI host only exposes Instagram /fetch (its YouTube endpoint returns metadata, not streams).
+  if (platform === "youtube" && /instagram-downloader/i.test(env.rapidApiHost)) return false;
+  return true;
 }
 
 /* -------------------------- 1. CUSTOM EXTRACTOR API ----------------------- */
@@ -859,14 +863,20 @@ async function tryRapidApiFormats(
   title?: string;
   description?: string;
   thumbnailUrl?: string;
+  durationSeconds?: number | null;
 }> {
   const { rapidApiKey, rapidApiHost } = getExtractorEnv();
   if (!rapidApiKey || !rapidApiHost) return { formats: [] };
+  // Hosts like "instagram-downloader-...p.rapidapi.com" expose GET /fetch?url=... for Instagram only.
+  const useFetchPath = /instagram-downloader/i.test(rapidApiHost);
+  if (useFetchPath && platform !== "instagram") return { formats: [] };
 
   try {
-    const endpoint = new URL(`https://${rapidApiHost}/`);
+    const endpoint = useFetchPath
+      ? new URL(`https://${rapidApiHost}/fetch`)
+      : new URL(`https://${rapidApiHost}/`);
     endpoint.searchParams.set("url", canonicalUrl);
-    endpoint.searchParams.set("platform", platform);
+    if (!useFetchPath) endpoint.searchParams.set("platform", platform);
     const res = await fetchWithTimeout(endpoint.toString(), {
       method: "GET",
       headers: {
@@ -877,9 +887,19 @@ async function tryRapidApiFormats(
     });
     if (!res.ok) return { formats: [] };
     const data = (await res.json()) as {
+      ok?: boolean;
+      type?: string;
       title?: string;
       description?: string;
+      caption?: string;
       thumbnail?: string;
+      thumbnail_url?: string;
+      height?: number;
+      width?: number;
+      duration?: number;
+      download_url?: string;
+      downloadUrl?: string;
+      url?: string;
       medias?: {
         url?: string;
         quality?: string;
@@ -891,8 +911,12 @@ async function tryRapidApiFormats(
         audioAvailable?: boolean;
       }[];
     };
-    const title = data.title || fallbackId;
+
+    const caption = typeof data.caption === "string" ? data.caption.trim() : "";
+    const titleFromCaption = caption ? (caption.split(/\r?\n/)[0] || "").trim().slice(0, 100) : "";
+    const title = (data.title || "").trim() || titleFromCaption || fallbackId;
     const formats: VideoFormatOption[] = [];
+
     if (Array.isArray(data.medias)) {
       for (const m of data.medias) {
         if (!m.url || !isSafePublicHttpsUrl(m.url)) continue;
@@ -913,11 +937,45 @@ async function tryRapidApiFormats(
         );
       }
     }
+
+    // Single-media responses: { ok, type, download_url, thumbnail_url, caption, ... }
+    const directUrl = data.download_url || data.downloadUrl || data.url || "";
+    if (formats.length === 0 && directUrl && isSafePublicHttpsUrl(directUrl)) {
+      const mediaType = (data.type || "").toLowerCase();
+      const isAudio = mediaType === "audio";
+      const isImage = mediaType === "image" || /\.(jpe?g|png|webp)(\?|$)/i.test(directUrl);
+      const ext = isAudio ? "mp3" : isImage ? "jpg" : "mp4";
+      const heightLabel = typeof data.height === "number" && data.height > 0 ? `${data.height}p` : "hd";
+      formats.push(
+        makeFormatOption({
+          label: isAudio
+            ? "Audio (MP3)"
+            : isImage
+              ? `Image (${heightLabel})`
+              : `MP4 Video (${heightLabel})`,
+          quality: heightLabel,
+          ext,
+          url: directUrl,
+          title,
+          fallbackId,
+          hasAudio: !isImage,
+          isAudioOnly: isAudio,
+        }),
+      );
+    }
+
+    const rawThumb = data.thumbnail_url || data.thumbnail || "";
+    const durationSeconds =
+      typeof data.duration === "number" && Number.isFinite(data.duration) && data.duration > 0
+        ? Math.round(data.duration)
+        : null;
+
     return {
       formats,
       title: data.title,
-      description: data.description,
-      thumbnailUrl: data.thumbnail && isSafePublicHttpsUrl(data.thumbnail) ? data.thumbnail : undefined,
+      description: data.description || caption || undefined,
+      thumbnailUrl: rawThumb && isSafePublicHttpsUrl(rawThumb) ? rawThumb : undefined,
+      durationSeconds,
     };
   } catch {
     return { formats: [] };
@@ -1018,7 +1076,7 @@ async function extractYouTubePublic(
   thumbnails.push({ label: "Standard Definition", url: sdUrl, quality: "sd", width: 640, height: 480 });
   thumbnails.push({ label: "High Quality", url: hqUrl, quality: "hq", width: 480, height: 360 });
 
-  const backendConfigured = ytDlpInstalled || hasAnyRemoteBackend();
+  const backendConfigured = ytDlpInstalled || hasAnyRemoteBackend("youtube");
   const extractorUsed = cobaltFormats.length > 0 ? "cobalt" : rapid.formats.length > 0 ? "rapidapi" : "public-meta";
 
   return {
@@ -1123,7 +1181,7 @@ async function extractInstagramPublic(
   const thumbnails: ThumbnailOption[] = thumbnailUrl
     ? [{ label: "Cover Thumbnail", url: thumbnailUrl, quality: "cover" }]
     : [];
-  const backendConfigured = ytDlpInstalled || hasAnyRemoteBackend();
+  const backendConfigured = ytDlpInstalled || hasAnyRemoteBackend("instagram");
 
   if (!thumbnailUrl && !description && formats.length === 0) {
     return {
@@ -1148,8 +1206,8 @@ async function extractInstagramPublic(
     tags: hashtags.map((h) => h.replace(/^#/, "")),
     hashtags,
     isShort,
-    duration: null,
-    durationSeconds: null,
+    duration: rapid.durationSeconds ?? null,
+    durationSeconds: rapid.durationSeconds ?? null,
     thumbnail: thumbnailUrl,
     thumbnailUrl,
     thumbnails,
