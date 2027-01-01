@@ -3,7 +3,7 @@ export const SITE_BRAND_LINE = "Creator Scripts & Dynamic Skills Hub";
 export const SITE_TAGLINE = "Turn creator videos into executable skills.";
 export const SITE_DESCRIPTION =
   "Play To Course turns creator videos into scripts, prompts, docs, PDFs and downloadable skills you can use right away. Browse Instagram and YouTube channels, open a video and grab every resource.";
-export const DEFAULT_SITE_URL = "https://playtocourse.link.app";
+export const DEFAULT_SITE_URL = "https://playtocourse.app";
 export const DEFAULT_ADMIN_SECRET_PATH = "/ptc-owner-vault-x9k2";
 export const DEFAULT_ADMIN_EMAIL = "admin@playtocourse.studio";
 export const DEFAULT_MOCK_PASSWORD = "PlayToCourse#2027";
