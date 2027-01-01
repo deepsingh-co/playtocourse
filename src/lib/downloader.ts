@@ -972,7 +972,7 @@ async function tryRapidApiFormats(
 
     return {
       formats,
-      title: data.title,
+      title: data.title || titleFromCaption || undefined,
       description: data.description || caption || undefined,
       thumbnailUrl: rawThumb && isSafePublicHttpsUrl(rawThumb) ? rawThumb : undefined,
       durationSeconds,
