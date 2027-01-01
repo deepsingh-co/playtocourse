@@ -222,6 +222,11 @@ grant select on table public.channels, public.videos, public.resources to anon, 
 grant select on table public.admin_users to authenticated;
 grant insert, update, delete on table public.channels, public.videos, public.resources to authenticated;
 
+-- service_role (server-only privileged client used for YouTube RSS sync) bypasses RLS,
+-- but still needs explicit table privileges.
+grant select, insert, update, delete on table public.channels, public.videos, public.resources to service_role;
+grant select on table public.admin_users to service_role;
+
 -- ----------------------------------------------------------------------------
 -- 5. Public click-tracking RPC
 --    increment_resource_click(resource_id uuid) — the ONLY anonymous write allowed.
